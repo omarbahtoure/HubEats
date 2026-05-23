@@ -8,6 +8,8 @@ interface FlagsState {
   wsConnected: boolean;
   load: () => Promise<void>;
   subscribe: () => () => void;
+  /** Met à jour un flag localement (optimistic). Le WS écrasera avec la vraie valeur. */
+  setFlag: (name: string, enabled: boolean) => void;
 }
 
 let wsInstance: WebSocket | null = null;
@@ -21,6 +23,10 @@ export const useFlagsStore = create<FlagsState>((set, get) => ({
     set({
       flags: Object.fromEntries(list.map((f) => [f.name, f.enabled])),
     });
+  },
+
+  setFlag: (name, enabled) => {
+    set((state) => ({ flags: { ...state.flags, [name]: enabled } }));
   },
 
   subscribe: () => {

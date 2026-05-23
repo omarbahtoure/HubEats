@@ -3,6 +3,7 @@ import { Toaster } from 'react-hot-toast';
 import { FlagsBootstrap } from '@/components/FlagsBootstrap';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { MaintenanceGuard } from '@/components/MaintenanceGuard';
+import { InstallPwaPrompt } from '@/components/shared/InstallPwaPrompt';
 import { RoleRoute } from '@/components/RoleRoute';
 import { HomeRedirect } from '@/components/HomeRedirect';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -13,7 +14,10 @@ import { MenuPage } from '@/pages/MenuPage';
 import { UsersPage } from '@/pages/UsersPage';
 import { FlagsPage } from '@/pages/FlagsPage';
 import { AuditLogPage } from '@/pages/AuditLogPage';
-import { PlaceholderPage } from '@/pages/PlaceholderPage';
+import { StocksPage } from '@/pages/StocksPage';
+import { ExpensesPage } from '@/pages/ExpensesPage';
+import { NotificationsAdminPage } from '@/pages/NotificationsAdminPage';
+import { ProfilePage } from '@/pages/ProfilePage';
 import { MaintenancePage } from '@/pages/MaintenancePage';
 import { AccessDeniedPage } from '@/pages/AccessDeniedPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -25,7 +29,7 @@ import { Navigate } from 'react-router-dom';
 import { BackOfficeAccessDeniedError } from '@/stores/auth.store';
 import { useAuthStore } from '@/stores/auth.store';
 import toast from 'react-hot-toast';
-import { errorMessage } from '@/i18n';
+import { errorMessage, useLocaleStore } from '@/i18n';
 
 function LoginRedirect() {
   const { isAuthenticated, hydrate, isLoading, user } = useAuth();
@@ -48,9 +52,12 @@ function LoginRedirect() {
 }
 
 export default function App() {
+  // Force un re-render complet du Router quand la locale change → toutes les
+  // pages re-affichent les nouvelles traductions sans gymnastique de hooks.
+  const locale = useLocaleStore((s) => s.locale);
   return (
     <FlagsBootstrap>
-      <BrowserRouter>
+      <BrowserRouter key={locale}>
         <Routes>
           <Route path="/login" element={<LoginRedirect />} />
           <Route element={<ProtectedRoute />}>
@@ -86,7 +93,7 @@ export default function App() {
                 path="stocks"
                 element={
                   <RoleRoute allowed={ROUTE_ACCESS['/stocks']}>
-                    <PlaceholderPage title="Stocks" />
+                    <StocksPage />
                   </RoleRoute>
                 }
               />
@@ -94,7 +101,7 @@ export default function App() {
                 path="expenses"
                 element={
                   <RoleRoute allowed={ROUTE_ACCESS['/expenses']}>
-                    <PlaceholderPage title="Dépenses" />
+                    <ExpensesPage />
                   </RoleRoute>
                 }
               />
@@ -130,6 +137,22 @@ export default function App() {
                   </RoleRoute>
                 }
               />
+              <Route
+                path="notifications-admin"
+                element={
+                  <RoleRoute allowed={ROUTE_ACCESS['/notifications-admin']}>
+                    <NotificationsAdminPage />
+                  </RoleRoute>
+                }
+              />
+              <Route
+                path="profile"
+                element={
+                  <RoleRoute allowed={ROUTE_ACCESS['/profile']}>
+                    <ProfilePage />
+                  </RoleRoute>
+                }
+              />
             </Route>
             </Route>
           </Route>
@@ -142,6 +165,7 @@ export default function App() {
             style: { borderRadius: '12px' },
           }}
         />
+        <InstallPwaPrompt />
       </BrowserRouter>
     </FlagsBootstrap>
   );

@@ -1,6 +1,6 @@
 import { useState, type DragEvent } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { ChefHat, Flame, CircleCheck } from 'lucide-react';
+import { ChefHat, Flame, CircleCheck } from '@/lib/lucide-custom';
 import { OrderKitchenCard } from '@/components/orders/OrderKitchenCard';
 import { cn } from '@/lib/cn';
 import { t } from '@/i18n';

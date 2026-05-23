@@ -1,0 +1,73 @@
+{
+  "app": {
+    "name": "HubEats",
+    "tagline": "إدارة المكتب الخلفي"
+  },
+  "nav": {
+    "dashboard": "لوحة التحكم",
+    "orders": "الطلبات",
+    "menu": "القائمة",
+    "stocks": "المخزون",
+    "expenses": "المصروفات",
+    "users": "المستخدمون",
+    "notificationsAdmin": "الإشعارات",
+    "flags": "الميزات",
+    "audit": "السجل",
+    "maintenance": "الصيانة",
+    "profile": "ملفي"
+  },
+  "auth": {
+    "loginTitle": "تسجيل الدخول",
+    "userEmail": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "submit": "تسجيل الدخول",
+    "logout": "خروج",
+    "backofficeHint": "مخصص لفرق المطعم (الموظفون، المدير، المسؤول التقني). يستخدم الزبائن والموصلون التطبيق."
+  },
+  "roles": {
+    "CLIENT": "زبون",
+    "COURIER": "موصل",
+    "STAFF": "فريق",
+    "ADMIN": "مدير",
+    "SUPER_ADMIN": "تقني"
+  },
+  "common": {
+    "cancel": "إلغاء",
+    "close": "إغلاق"
+  },
+  "errors": {
+    "INVALID_CREDENTIALS": "البريد الإلكتروني أو كلمة المرور غير صحيحة",
+    "UNAUTHORIZED": "انتهت الجلسة، يرجى تسجيل الدخول مجدداً",
+    "INVALID_REFRESH_TOKEN": "جلسة غير صالحة، يرجى تسجيل الدخول مجدداً",
+    "ACCESS_DENIED": "تم رفض الوصول",
+    "BACKOFFICE_ACCESS_DENIED": "لا يملك هذا الحساب صلاحية الوصول إلى المكتب الخلفي.",
+    "ROUTE_ACCESS_DENIED": "ليس لديك إذن للوصول إلى هذه الصفحة",
+    "RESTAURANT_CLOSED": "المطعم مغلق",
+    "ORDERS_SUSPENDED": "الطلبات معلقة مؤقتاً",
+    "VALIDATION_FAILED": "يرجى التحقق من حقول النموذج",
+    "default": "حدث خطأ ما"
+  },
+  "orderStatus": {
+    "CREATED": "تم الإنشاء",
+    "PENDING_PAYMENT": "بانتظار الدفع",
+    "PAID": "مدفوع",
+    "PREPARING": "قيد التحضير",
+    "READY": "جاهز",
+    "DELIVERED": "تم التوصيل",
+    "CANCELLED": "ملغى"
+  },
+  "dashboard": {
+    "title": "لوحة التحكم",
+    "updatedAt": "آخر تحديث",
+    "todayRevenue": "إيرادات اليوم",
+    "monthRevenue": "إيرادات الشهر",
+    "orders": "الطلبات",
+    "avgBasket": "متوسط السلة",
+    "margin": "هامش الربح (شهري)",
+    "lowStock": "تنبيهات المخزون"
+  },
+  "maintenance": {
+    "title": "صيانة جارية",
+    "body": "HubEats غير متاح مؤقتاً. يرجى المحاولة بعد دقائق."
+  }
+}

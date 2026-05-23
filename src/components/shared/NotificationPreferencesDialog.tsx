@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Bell, Mail, ShoppingBag, CreditCard, Truck, Loader2 } from 'lucide-react';
+import { Bell, Mail, ShoppingBag, CreditCard, Truck, Loader2 } from '@/lib/lucide-custom';
 import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';

@@ -1,4 +1,4 @@
-import { CheckCircle2, MinusCircle, ShieldAlert, ShieldCheck, UserCog, UserX, Trash2, Plus, ArrowRight } from 'lucide-react';
+import { CheckCircle2, MinusCircle, ShieldAlert, ShieldCheck, UserCog, UserX, Trash2, Plus, ArrowRight } from '@/lib/lucide-custom';
 import type { ReactNode } from 'react';
 import type { AuditLogResponse } from '@/api/types';
 import { t } from '@/i18n';

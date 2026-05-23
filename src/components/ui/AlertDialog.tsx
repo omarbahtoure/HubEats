@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from '@/lib/lucide-custom';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { t } from '@/i18n';

@@ -10,6 +10,7 @@ import type { Config } from 'tailwindcss';
  * pour permettre un thème dark futur sans changement de markup.
  */
 const config: Config = {
+  darkMode: 'class',
   content: [
     './index.html',
     './src/**/*.{ts,tsx}',

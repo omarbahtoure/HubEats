@@ -15,16 +15,22 @@ import {
   ChevronDown,
   ChevronUp,
   RotateCcw,
-} from 'lucide-react';
+  Filter,
+  Tag,
+  Hash,
+  Activity,
+} from '@/lib/lucide-custom';
+
 import { Skeleton } from '@/components/ui/Skeleton';
-import { Card, CardHeader } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { Input, Select } from '@/components/ui/Input'; // <-- Nos super-composants
 import { Dialog } from '@/components/ui/Dialog';
 import { Sheet } from '@/components/ui/Sheet';
 import { OrderStatusBadge } from '@/components/shared/OrderStatusBadge';
 import { PriceTag } from '@/components/shared/PriceTag';
 import { KitchenView } from '@/components/orders/KitchenView';
+import { CancelOrderDialog } from '@/components/orders/CancelOrderDialog';
 import { useOrders } from '@/hooks/useOrders';
 import { useAuth } from '@/hooks/useAuth';
 import { hasPermission } from '@/config/rbac';
@@ -45,7 +51,7 @@ import { errorMessage, t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useOrdersFeedStore } from '@/stores/orders-feed.store';
-import { formatOrderNumber } from '@/lib/order-numbering';
+import { formatOrderNumber, parseOrderInput } from '@/lib/order-numbering';
 
 type OrdersView = 'table' | 'kitchen';
 
@@ -97,44 +103,47 @@ export function OrdersPage() {
 
   const highlightedIds = useOrdersFeedStore((s) => s.highlightedIds);
   const [view, setView] = useLocalStorage<OrdersView>(
-    'orders.view',
-    'table',
-    (v): v is OrdersView => v === 'table' || v === 'kitchen',
+      'orders.view',
+      'table',
+      (v): v is OrdersView => v === 'table' || v === 'kitchen',
   );
   const [filters, setFilters] = useLocalStorage<OrderFilters>(
-    'orders.filters',
-    DEFAULT_FILTERS,
-    (v): v is OrderFilters => v != null && typeof v === 'object',
+      'orders.filters',
+      DEFAULT_FILTERS,
+      (v): v is OrderFilters => v != null && typeof v === 'object',
   );
   const [showAdvanced, setShowAdvanced] = useLocalStorage<boolean>(
-    'orders.showAdvanced',
-    false,
-    (v): v is boolean => typeof v === 'boolean',
+      'orders.showAdvanced',
+      false,
+      (v): v is boolean => typeof v === 'boolean',
   );
+
   const [amountMinStr, setAmountMinStr] = useState(
-    filters.amountMinCents != null ? (filters.amountMinCents / 100).toString() : '',
+      filters.amountMinCents != null ? (filters.amountMinCents / 100).toString() : '',
   );
   const [amountMaxStr, setAmountMaxStr] = useState(
-    filters.amountMaxCents != null ? (filters.amountMaxCents / 100).toString() : '',
+      filters.amountMaxCents != null ? (filters.amountMaxCents / 100).toString() : '',
   );
+
   const [loadId, setLoadId] = useState('');
   const [loadingId, setLoadingId] = useState(false);
   const [selected, setSelected] = useState<OrderResponse | null>(null);
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<OrderStatus | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<OrderResponse | null>(null);
 
   const filtered = useMemo(() => filterOrders(orders, filters), [orders, filters]);
   const canExport = hasPermission(role, 'exportCsv');
   const canTransition = hasPermission(role, 'orderTransitions');
 
   const hasActiveFilters =
-    (filters.status && filters.status !== 'ALL') ||
-    (filters.orderType && filters.orderType !== 'ALL') ||
-    (filters.search ?? '').length > 0 ||
-    (filters.datePreset && filters.datePreset !== 'all') ||
-    filters.amountMinCents != null ||
-    filters.amountMaxCents != null ||
-    (filters.sort && filters.sort !== 'dateDesc');
+      (filters.status && filters.status !== 'ALL') ||
+      (filters.orderType && filters.orderType !== 'ALL') ||
+      (filters.search ?? '').length > 0 ||
+      (filters.datePreset && filters.datePreset !== 'all') ||
+      filters.amountMinCents != null ||
+      filters.amountMaxCents != null ||
+      (filters.sort && filters.sort !== 'dateDesc');
 
   const resetFilters = () => {
     setFilters(DEFAULT_FILTERS);
@@ -144,7 +153,7 @@ export function OrdersPage() {
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: OrderStatus }) =>
-      changeOrderStatus(id, status),
+        changeOrderStatus(id, status),
     onSuccess: (order) => {
       upsert(order);
       setSelected(order);
@@ -159,10 +168,11 @@ export function OrdersPage() {
   });
 
   const cancelMutation = useMutation({
-    mutationFn: (id: string) => cancelOrder(id, 'Annulée depuis le back-office'),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => cancelOrder(id, reason),
     onSuccess: (order) => {
       upsert(order);
       setSelected(order);
+      setCancelTarget(null);
       toast.success(t('orders.cancelled'));
     },
     onError: (e) => {
@@ -172,11 +182,30 @@ export function OrdersPage() {
   });
 
   const handleLoadById = async () => {
-    const id = loadId.trim();
-    if (!id) return;
+    const raw = loadId.trim();
+    if (!raw) return;
+
+    const parsed = parseOrderInput(raw);
+
+    // Format non reconnu (ni UUID ni numéro)
+    if (parsed.kind === 'unknown') {
+      toast.error('Format invalide : utilise N°0042 ou un UUID complet.');
+      return;
+    }
+
+    // Numéro séquentiel jamais vu localement → on ne peut pas résoudre
+    if (parsed.kind === 'number' && !parsed.uuid) {
+      toast.error(
+        `N°${parsed.n} introuvable localement. Charge d'abord cette commande via son UUID complet pour l'enregistrer.`,
+      );
+      return;
+    }
+
+    const uuid = parsed.kind === 'uuid' ? parsed.uuid : parsed.uuid!;
+
     setLoadingId(true);
     try {
-      await fetchAndUpsert(id);
+      await fetchAndUpsert(uuid);
       toast.success(t('orders.loaded'));
       setLoadId('');
     } catch (e) {
@@ -207,328 +236,301 @@ export function OrdersPage() {
 
   const allowedNext = selected ? getAllowedNextStatuses(selected.status) : [];
 
+  // Options pour nos Select personnalisés
+  const statusOptions = useMemo(() => ALL_STATUSES.map(s => ({
+    value: s, label: s === 'ALL' ? t('orders.all') : t(`orderStatus.${s}` as `orderStatus.${OrderStatus}`)
+  })), []);
+
+  const typeOptions = useMemo(() => ORDER_TYPES.map((ot) => ({
+    value: ot, label: ot === 'ALL' ? t('orders.all') : ot
+  })), []);
+
+  const sortOptions = useMemo(() => SORT_OPTIONS.map(o => ({
+    value: o.value, label: t(o.key)
+  })), []);
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-nero">
-            {t('orders.title')}
-          </h1>
-          <p className="mt-1 flex items-center gap-2 text-sm text-grigio-500">
-            <Radio className="h-4 w-4 animate-pulse text-verde" aria-hidden />
-            {t('orders.liveHint')}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="tablist"
-            aria-label="Vue"
-            className="inline-flex rounded-lg border border-grigio-200 bg-bianco p-0.5"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === 'table'}
-              onClick={() => setView('table')}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                view === 'table'
-                  ? 'bg-verde text-bianco shadow-sm'
-                  : 'text-grigio-600 hover:bg-grigio-100',
-              )}
-            >
-              <LayoutList className="h-4 w-4" aria-hidden />
-              {t('orders.viewList')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === 'kitchen'}
-              onClick={() => setView('kitchen')}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                view === 'kitchen'
-                  ? 'bg-verde text-bianco shadow-sm'
-                  : 'text-grigio-600 hover:bg-grigio-100',
-              )}
-            >
-              <ChefHat className="h-4 w-4" aria-hidden />
-              {t('orders.viewKitchen')}
-            </button>
+      <div className="space-y-6">
+        {/* HEADER */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-nero">
+              {t('orders.title')}
+            </h1>
+            <p className="mt-1 flex items-center gap-2 text-sm font-medium text-grigio-500">
+              <Radio className="h-4 w-4 animate-pulse text-verde" strokeWidth={2} aria-hidden />
+              {t('orders.liveHint')}
+            </p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => refreshStats()}>
-            <RefreshCw className="h-4 w-4" />
-            {t('orders.refresh')}
-          </Button>
-          {canExport && (
-            <Button variant="outline" size="sm" onClick={() => void handleExport()}>
-              <Download className="h-4 w-4" />
-              {t('orders.exportCsv')}
-            </Button>
-          )}
-        </div>
-      </div>
 
-      {statsLoading ? (
-        <div className="grid gap-4 sm:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Card key={i} className="p-4">
-              <Skeleton className="mb-3 h-3 w-24" />
-              <Skeleton className="h-7 w-32" />
-            </Card>
-          ))}
-        </div>
-      ) : stats ? (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Card className="p-4">
-            <p className="text-xs uppercase tracking-wide text-grigio-400">
-              {t('orders.statsTotal')}
-            </p>
-            <p className="mt-2 font-display text-2xl font-bold text-nero">
-              {stats.totalOrderCount}
-            </p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-xs uppercase tracking-wide text-grigio-400">
-              {t('orders.statsRevenue')}
-            </p>
-            <p className="mt-2 font-display text-2xl font-bold text-nero">
-              <PriceTag cents={stats.totalRevenueCents} currency={stats.currency} />
-            </p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-xs uppercase tracking-wide text-grigio-400">
-              {t('orders.statsBasket')}
-            </p>
-            <p className="mt-2 font-display text-2xl font-bold text-nero">
-              <PriceTag cents={stats.avgBasketCents} currency={stats.currency} />
-            </p>
-          </Card>
-        </div>
-      ) : null}
-
-      <Card>
-        <CardHeader title={t('orders.loadById')} description={t('orders.loadByIdHint')} />
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Input
-            placeholder="UUID commande"
-            value={loadId}
-            onChange={(e) => setLoadId(e.target.value)}
-            className="flex-1"
-          />
-          <Button
-            variant="secondary"
-            onClick={() => void handleLoadById()}
-            loading={loadingId}
-          >
-            <Search className="h-4 w-4" />
-            {t('orders.load')}
-          </Button>
-        </div>
-      </Card>
-
-      <Card>
-        <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-end">
-          <div className="flex-1">
-            <label className="mb-1 block text-sm font-medium text-grigio-700">
-              {t('orders.filterSearch')}
-            </label>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-grigio-400"
-                aria-hidden
-              />
-              <Input
-                placeholder={t('orders.searchPlaceholder')}
-                value={filters.search ?? ''}
-                onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-                className="pl-9"
-              />
+          <div className="flex flex-wrap items-center gap-3">
+            {/* SÉLECTEUR DE VUE (Style Segmented Control iOS) */}
+            <div className="inline-flex rounded-xl bg-grigio-100 p-1">
+              <button
+                  onClick={() => setView('table')}
+                  className={cn(
+                      'inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-200',
+                      view === 'table'
+                          ? 'bg-bianco text-nero shadow-sm'
+                          : 'text-grigio-500 hover:text-nero',
+                  )}
+              >
+                <LayoutList className="h-4 w-4" strokeWidth={1.5} />
+                {t('orders.viewList')}
+              </button>
+              <button
+                  onClick={() => setView('kitchen')}
+                  className={cn(
+                      'inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-200',
+                      view === 'kitchen'
+                          ? 'bg-verde text-bianco shadow-sm'
+                          : 'text-grigio-500 hover:text-nero hover:bg-grigio-200/50',
+                  )}
+              >
+                <ChefHat className="h-4 w-4" strokeWidth={1.5} />
+                {t('orders.viewKitchen')}
+              </button>
             </div>
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-grigio-700">
-              {t('orders.filterStatus')}
-            </label>
-            <select
-              className="h-10 w-full rounded-lg border border-grigio-200 bg-bianco px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde lg:w-44"
-              value={filters.status ?? 'ALL'}
-              onChange={(e) =>
-                setFilters((f) => ({
-                  ...f,
-                  status: e.target.value as OrderStatus | 'ALL',
-                }))
-              }
-            >
-              {ALL_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s === 'ALL' ? t('orders.all') : t(`orderStatus.${s}` as `orderStatus.${OrderStatus}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-grigio-700">
-              {t('orders.filterType')}
-            </label>
-            <select
-              className="h-10 w-full rounded-lg border border-grigio-200 bg-bianco px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde lg:w-40"
-              value={filters.orderType ?? 'ALL'}
-              onChange={(e) =>
-                setFilters((f) => ({
-                  ...f,
-                  orderType: e.target.value as OrderType | 'ALL',
-                }))
-              }
-            >
-              {ORDER_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {type === 'ALL' ? t('orders.all') : type}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-grigio-100 pt-3">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAdvanced((s) => !s)}
-              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-grigio-700 transition-colors hover:bg-grigio-100"
-              aria-expanded={showAdvanced}
-            >
-              <SlidersHorizontal className="h-4 w-4" aria-hidden />
-              {showAdvanced ? t('orders.hideFilters') : t('orders.advancedFilters')}
-              {showAdvanced ? (
-                <ChevronUp className="h-3.5 w-3.5" aria-hidden />
-              ) : (
-                <ChevronDown className="h-3.5 w-3.5" aria-hidden />
-              )}
-            </button>
-            {hasActiveFilters && (
-              <Button variant="ghost" size="sm" onClick={resetFilters}>
-                <RotateCcw className="h-3.5 w-3.5" />
-                {t('orders.resetFilters')}
-              </Button>
+            <Button variant="outline" onClick={() => refreshStats()}>
+              <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+              <span className="hidden sm:inline">{t('orders.refresh')}</span>
+            </Button>
+
+            {canExport && (
+                <Button variant="outline" onClick={() => void handleExport()}>
+                  <Download className="h-4 w-4" strokeWidth={1.5} />
+                  <span className="hidden sm:inline">{t('orders.exportCsv')}</span>
+                </Button>
             )}
           </div>
-          <span className="text-xs text-grigio-500">
-            {filtered.length} {t('orders.resultCount')}
-          </span>
         </div>
 
-        {showAdvanced && (
-          <div className="mt-3 grid gap-3 rounded-lg border border-grigio-100 bg-grigio-50/50 p-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-grigio-500">
-                {t('orders.datePeriod')}
-              </label>
-              <div className="flex flex-wrap gap-1">
-                {DATE_PRESETS.map((preset) => {
-                  const active = (filters.datePreset ?? 'all') === preset.value;
-                  return (
-                    <button
-                      key={preset.value}
-                      type="button"
-                      onClick={() => setFilters((f) => ({ ...f, datePreset: preset.value }))}
-                      className={cn(
-                        'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                        active
-                          ? 'bg-verde text-bianco'
-                          : 'bg-bianco text-grigio-600 hover:bg-grigio-100',
-                      )}
-                    >
-                      {t(preset.key)}
-                    </button>
-                  );
-                })}
-              </div>
+        {/* KPI CARDS (Style Premium) */}
+        {statsLoading ? (
+            <div className="grid gap-4 sm:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                  <Card key={i} className="p-5">
+                    <Skeleton className="mb-3 h-3 w-24" />
+                    <Skeleton className="h-8 w-32" />
+                  </Card>
+              ))}
+            </div>
+        ) : stats ? (
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Card className="group flex flex-col p-5 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md cursor-default">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-grigio-400 transition-colors group-hover:text-grigio-500">
+                  {t('orders.statsTotal')}
+                </p>
+                <p className="mt-1 font-display text-3xl font-bold tracking-tight text-nero animate-in fade-in slide-in-from-bottom-1 duration-300">
+                  {stats.totalOrderCount}
+                </p>
+              </Card>
+              <Card className="group flex flex-col p-5 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md cursor-default">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-grigio-400 transition-colors group-hover:text-grigio-500">
+                  {t('orders.statsRevenue')}
+                </p>
+                <p className="mt-1 font-display text-3xl font-bold tracking-tight text-nero animate-in fade-in slide-in-from-bottom-1 duration-300">
+                  <PriceTag cents={stats.totalRevenueCents} currency={stats.currency} />
+                </p>
+              </Card>
+              <Card className="group flex flex-col p-5 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md cursor-default">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-grigio-400 transition-colors group-hover:text-grigio-500">
+                  {t('orders.statsBasket')}
+                </p>
+                <p className="mt-1 font-display text-3xl font-bold tracking-tight text-nero animate-in fade-in slide-in-from-bottom-1 duration-300">
+                  <PriceTag cents={stats.avgBasketCents} currency={stats.currency} />
+                </p>
+              </Card>
+            </div>
+        ) : null}
+
+        {/* RECHERCHE SPÉCIFIQUE (Par ID) */}
+        <Card className="p-5 shadow-sm">
+          <div className="mb-4 flex items-start gap-3">
+            <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-info-light/50 text-info-dark">
+              <Hash className="h-4 w-4" strokeWidth={1.5} />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-grigio-500">
-                {t('orders.amountMin')}
-              </label>
-              <input
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
-                placeholder="0"
-                value={amountMinStr}
-                onChange={(e) => {
-                  setAmountMinStr(e.target.value);
-                  setFilters((f) => ({ ...f, amountMinCents: dhToCents(e.target.value) }));
-                }}
-                className="h-9 w-full rounded-md border border-grigio-200 bg-bianco px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-grigio-500">
-                {t('orders.amountMax')}
-              </label>
-              <input
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
-                placeholder="∞"
-                value={amountMaxStr}
-                onChange={(e) => {
-                  setAmountMaxStr(e.target.value);
-                  setFilters((f) => ({ ...f, amountMaxCents: dhToCents(e.target.value) }));
-                }}
-                className="h-9 w-full rounded-md border border-grigio-200 bg-bianco px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-grigio-500">
-                {t('orders.sortBy')}
-              </label>
-              <select
-                className="h-9 w-full rounded-md border border-grigio-200 bg-bianco px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde"
-                value={filters.sort ?? 'dateDesc'}
-                onChange={(e) =>
-                  setFilters((f) => ({ ...f, sort: e.target.value as OrderSort }))
-                }
-              >
-                {SORT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {t(opt.key)}
-                  </option>
-                ))}
-              </select>
+              <h2 className="text-base font-bold text-nero">{t('orders.loadById')}</h2>
+              <p className="text-sm text-grigio-500">{t('orders.loadByIdHint')}</p>
             </div>
           </div>
-        )}
-
-        <div className="mt-4">
-          {view === 'kitchen' ? (
-            <KitchenView
-              orders={filtered}
-              canTransition={canTransition}
-              onAdvance={(order, target) =>
-                statusMutation.mutate({ id: order.id, status: target })
-              }
-              onCancel={canTransition ? (order) => cancelMutation.mutate(order.id) : undefined}
-              onOpenDetail={(order) => setSelected(order)}
-              advancingId={
-                statusMutation.isPending ? (statusMutation.variables?.id ?? null) : null
-              }
-              cancellingId={
-                cancelMutation.isPending ? (cancelMutation.variables ?? null) : null
-              }
-            />
-          ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <ShoppingBag className="mb-3 h-12 w-12 text-grigio-300" aria-hidden />
-              <p className="text-grigio-500">{t('orders.empty')}</p>
-              <p className="mt-2 text-sm text-grigio-400">{t('orders.emptyHint')}</p>
+          <div className="flex flex-col gap-3 sm:flex-row items-end">
+            <div className="flex-1">
+              <Input
+                  placeholder="Ex: N°0042-ou UUID complet"
+                  leftElement={<Search className="h-4 w-4" strokeWidth={1.5} />}
+                  value={loadId}
+                  onChange={(e) => setLoadId(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && void handleLoadById()}
+              />
             </div>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-grigio-200">
-              <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="border-b border-grigio-200 bg-grigio-50">
+            <Button variant="secondary" onClick={() => void handleLoadById()} loading={loadingId}>
+              {t('orders.load')}
+            </Button>
+          </div>
+        </Card>
+
+        {/* FILTRES PRINCIPAUX */}
+        <Card className="p-5">
+          <div className="mb-5 flex items-start gap-3">
+            <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-grigio-50 text-grigio-500">
+              <Filter className="h-4 w-4" strokeWidth={1.5} />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-nero">Filtres de commandes</h2>
+              <p className="text-sm text-grigio-500">Affinez votre vue par recherche textuelle, statut ou type.</p>
+            </div>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 items-end">
+            <Input
+                label={t('orders.filterSearch')}
+                placeholder={t('orders.searchPlaceholder')}
+                leftElement={<Search className="h-4 w-4" strokeWidth={1.5} />}
+                value={filters.search ?? ''}
+                onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
+            />
+
+            <Select
+                label={t('orders.filterStatus')}
+                leftIcon={<Activity className="h-4 w-4" strokeWidth={1.5} />}
+                options={statusOptions}
+                value={filters.status ?? 'ALL'}
+                onValueChange={(val) => setFilters((f) => ({ ...f, status: val as OrderStatus | 'ALL' }))}
+            />
+
+            <Select
+                label={t('orders.filterType')}
+                leftIcon={<Tag className="h-4 w-4" strokeWidth={1.5} />}
+                options={typeOptions}
+                value={filters.orderType ?? 'ALL'}
+                onValueChange={(val) => setFilters((f) => ({ ...f, orderType: val as OrderType | 'ALL' }))}
+            />
+          </div>
+
+          {/* BARRE D'ACTIONS FILTRES */}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-grigio-100 pt-4">
+            <div className="flex items-center gap-3">
+              <button
+                  type="button"
+                  onClick={() => setShowAdvanced((s) => !s)}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-grigio-600 transition-colors hover:bg-grigio-100 hover:text-nero"
+                  aria-expanded={showAdvanced}
+              >
+                <SlidersHorizontal className="h-4 w-4" strokeWidth={1.5} />
+                {showAdvanced ? t('orders.hideFilters') : t('orders.advancedFilters')}
+                {showAdvanced ? <ChevronUp className="h-4 w-4" strokeWidth={1.5} /> : <ChevronDown className="h-4 w-4" strokeWidth={1.5} />}
+              </button>
+              {hasActiveFilters && (
+                  <Button variant="ghost" size="sm" onClick={resetFilters}>
+                    <RotateCcw className="mr-2 h-3.5 w-3.5" strokeWidth={1.5} />
+                    {t('orders.resetFilters')}
+                  </Button>
+              )}
+            </div>
+            <span className="rounded-md bg-grigio-50 px-2 py-1 text-xs font-medium text-grigio-500 border border-grigio-200">
+            {filtered.length} {t('orders.resultCount')}
+          </span>
+          </div>
+
+          {/* FILTRES AVANCÉS */}
+          {showAdvanced && (
+              <div className="mt-4 grid gap-5 rounded-xl border border-grigio-100 bg-grigio-50/50 p-4 sm:grid-cols-2 lg:grid-cols-4 animate-in fade-in slide-in-from-top-2 duration-200">
+
+                {/* Période (Boutons groupés) */}
+                <div>
+                  <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-grigio-500">
+                    {t('orders.datePeriod')}
+                  </label>
+                  <div className="flex flex-wrap gap-1">
+                    {DATE_PRESETS.map((preset) => {
+                      const active = (filters.datePreset ?? 'all') === preset.value;
+                      return (
+                          <button
+                              key={preset.value}
+                              type="button"
+                              onClick={() => setFilters((f) => ({ ...f, datePreset: preset.value }))}
+                              className={cn(
+                                  'rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-200 border',
+                                  active
+                                      ? 'border-verde bg-verde text-bianco shadow-sm'
+                                      : 'border-grigio-200 bg-bianco text-grigio-600 hover:border-grigio-300 hover:bg-grigio-50 hover:text-nero',
+                              )}
+                          >
+                            {t(preset.key)}
+                          </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <Input
+                    label={t('orders.amountMin')}
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={amountMinStr}
+                    onChange={(e) => {
+                      setAmountMinStr(e.target.value);
+                      setFilters((f) => ({ ...f, amountMinCents: dhToCents(e.target.value) }));
+                    }}
+                />
+
+                <Input
+                    label={t('orders.amountMax')}
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    placeholder="∞"
+                    value={amountMaxStr}
+                    onChange={(e) => {
+                      setAmountMaxStr(e.target.value);
+                      setFilters((f) => ({ ...f, amountMaxCents: dhToCents(e.target.value) }));
+                    }}
+                />
+
+                <Select
+                    label={t('orders.sortBy')}
+                    options={sortOptions}
+                    value={filters.sort ?? 'dateDesc'}
+                    onValueChange={(val) => setFilters((f) => ({ ...f, sort: val as OrderSort }))}
+                />
+              </div>
+          )}
+        </Card>
+
+        {/* VUE KITCHEN OU TABLEAU */}
+        {view === 'kitchen' ? (
+            <KitchenView
+                orders={filtered}
+                canTransition={canTransition}
+                onAdvance={(order, target) => statusMutation.mutate({ id: order.id, status: target })}
+                onCancel={canTransition ? (order) => setCancelTarget(order) : undefined}
+                onOpenDetail={(order) => setSelected(order)}
+                advancingId={statusMutation.isPending ? (statusMutation.variables?.id ?? null) : null}
+                cancellingId={cancelTarget?.id ?? null}
+            />
+        ) : filtered.length === 0 ? (
+            <Card className="flex flex-col items-center justify-center py-20 text-center">
+              <ShoppingBag className="mb-4 h-16 w-16 text-grigio-300" strokeWidth={1} aria-hidden />
+              <p className="text-lg font-semibold text-nero">{t('orders.empty')}</p>
+              <p className="mt-1 text-sm text-grigio-500">{t('orders.emptyHint')}</p>
+              {hasActiveFilters && (
+                  <Button variant="outline" className="mt-4" onClick={resetFilters}>
+                    Réinitialiser les filtres
+                  </Button>
+              )}
+            </Card>
+        ) : (
+            <Card className="overflow-hidden p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-left text-sm">
+                  <thead className="border-b border-grigio-200 bg-grigio-50">
                   <tr>
                     <th className="px-4 py-3 font-medium uppercase tracking-wide text-grigio-500">N°</th>
                     <th className="px-4 py-3 font-medium uppercase tracking-wide text-grigio-500">{t('orders.colClient')}</th>
@@ -538,161 +540,214 @@ export function OrdersPage() {
                     <th className="px-4 py-3 font-medium uppercase tracking-wide text-grigio-500">{t('orders.colItems')}</th>
                     <th className="px-4 py-3 font-medium uppercase tracking-wide text-grigio-500">{t('orders.colDate')}</th>
                   </tr>
-                </thead>
-                <tbody>
+                  </thead>
+                  <tbody>
                   {filtered.map((order) => {
                     const isHighlighted = highlightedIds.includes(order.id);
                     return (
-                    <tr
-                      key={order.id}
-                      className={cn(
-                        'cursor-pointer border-b border-grigio-100 transition-colors hover:bg-grigio-50',
-                        isHighlighted && 'animate-pulse bg-verde-light/60',
-                      )}
-                      onClick={() => setSelected(order)}
-                    >
-                      <td className="px-4 py-3 font-mono text-xs font-semibold text-verde">
-                        {formatOrderNumber(order.id)}
-                      </td>
-                      <td className="px-4 py-3 font-medium text-nero">{order.customerEmail}</td>
-                      <td className="px-4 py-3">
-                        <OrderStatusBadge status={order.status} />
-                      </td>
-                      <td className="px-4 py-3 text-grigio-600">{order.orderType}</td>
-                      <td className="px-4 py-3">
-                        <PriceTag cents={order.totalCents} currency={order.currency} />
-                      </td>
-                      <td className="px-4 py-3 text-grigio-600">{order.lines.length}</td>
-                      <td className="px-4 py-3 text-grigio-500">
-                        {formatRelativeOrAbsolute(order.createdAt)}
-                      </td>
-                    </tr>
+                        <tr
+                            key={order.id}
+                            className={cn(
+                                'cursor-pointer border-b border-grigio-100 transition-colors hover:bg-grigio-50',
+                                isHighlighted && 'animate-pulse bg-verde-light/60',
+                            )}
+                            onClick={() => setSelected(order)}
+                        >
+                          <td className="px-4 py-3 font-mono text-xs font-semibold text-verde-dark">
+                            {formatOrderNumber(order.id)}
+                          </td>
+                          <td className="px-4 py-3 font-medium text-nero">{order.customerEmail}</td>
+                          <td className="px-4 py-3">
+                            <OrderStatusBadge status={order.status} />
+                          </td>
+                          <td className="px-4 py-3">
+                        <span className="inline-flex rounded-md bg-grigio-100 px-2 py-0.5 text-[11px] font-medium text-grigio-700">
+                          {order.orderType}
+                        </span>
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-nero">
+                            <PriceTag cents={order.totalCents} currency={order.currency} />
+                          </td>
+                          <td className="px-4 py-3 font-mono text-grigio-500">{order.lines.length}</td>
+                          <td className="px-4 py-3 text-xs text-grigio-500">
+                            {formatRelativeOrAbsolute(order.createdAt)}
+                          </td>
+                        </tr>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </Card>
-
-      <Sheet
-        open={!!selected}
-        onClose={() => setSelected(null)}
-        title={selected ? `${t('orders.detail')} ${formatOrderNumber(selected.id)}` : ''}
-      >
-        {selected && (
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <OrderStatusBadge status={selected.status} />
-              <span className="rounded-md bg-grigio-100 px-2 py-0.5 text-xs font-medium text-grigio-700">
-                {selected.orderType}
-              </span>
-            </div>
-
-            <div>
-              <p className="text-xs text-grigio-500">{t('orders.colClient')}</p>
-              <p className="font-medium text-nero">{selected.customerEmail}</p>
-            </div>
-
-            {selected.deliveryAddress && (
-              <div>
-                <p className="text-xs text-grigio-500">{t('orders.address')}</p>
-                <p className="text-sm text-nero">{selected.deliveryAddress}</p>
+                  </tbody>
+                </table>
               </div>
-            )}
+            </Card>
+        )}
 
-            <div>
-              <p className="mb-2 text-sm font-medium text-nero">{t('orders.lines')}</p>
-              <ul className="space-y-2">
-                {selected.lines.map((line) => (
-                  <li
-                    key={line.menuItemId}
-                    className="flex justify-between rounded-lg bg-grigio-50 px-3 py-2 text-sm"
+        {/* PANNEAU LATÉRAL (SHEET) DE DÉTAIL */}
+        <Sheet
+            open={!!selected}
+            onClose={() => setSelected(null)}
+            title={selected ? `${t('orders.detail')} ${formatOrderNumber(selected.id)}` : ''}
+        >
+          {selected && (
+              <div className="flex h-full flex-col">
+                {/* ZONE CONTENU (scrollable) */}
+                <div className="flex-1 space-y-5 overflow-y-auto pb-6 pr-2">
+
+                  {/* EN-TÊTE : Badges et Date */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <OrderStatusBadge status={selected.status} />
+                      <span className="rounded-md border border-grigio-200 bg-grigio-100 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-grigio-700">
+              {selected.orderType}
+            </span>
+                    </div>
+                    <span className="text-[11px] font-medium text-grigio-400">
+            {formatRelativeOrAbsolute(selected.createdAt)}
+          </span>
+                  </div>
+
+                  {/* INFO CLIENT (Compacte) */}
+                  <div className="rounded-lg border border-grigio-100 bg-grigio-50/60 p-3">
+                    <div className="flex flex-col gap-1">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-grigio-500">
+                        {t('orders.colClient')}
+                      </p>
+                      <p className="text-sm font-medium text-nero">{selected.customerEmail}</p>
+                    </div>
+
+                    {selected.deliveryAddress && (
+                        <div className="mt-3 border-t border-grigio-200/60 pt-2">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-grigio-500">
+                            {t('orders.address')}
+                          </p>
+                          <p className="mt-0.5 text-sm text-nero">{selected.deliveryAddress}</p>
+                        </div>
+                    )}
+                  </div>
+
+                  {/* TICKET DE CAISSE : Lignes + Total unifiés */}
+                  <div>
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-grigio-500">
+                      {t('orders.lines')}
+                    </p>
+                    <div className="rounded-lg border border-grigio-200 bg-bianco shadow-sm">
+                      {/* Lignes d'articles */}
+                      <ul className="divide-y divide-grigio-100">
+                        {selected.lines.map((line) => (
+                            <li
+                                key={line.menuItemId}
+                                className="flex items-start justify-between p-3 text-sm transition-colors hover:bg-grigio-50/50"
+                            >
+                              <div className="flex gap-2">
+                                <span className="font-semibold text-grigio-400">{line.quantity}×</span>
+                                <span className="font-medium text-nero">{line.name}</span>
+                              </div>
+                              <PriceTag
+                                  cents={line.unitPriceCents * line.quantity}
+                                  currency={selected.currency}
+                                  className="font-mono text-grigio-700"
+                              />
+                            </li>
+                        ))}
+                      </ul>
+
+                      {/* Total */}
+                      <div className="flex items-center justify-between rounded-b-lg border-t border-grigio-200 bg-grigio-50 p-3.5">
+                        <span className="font-bold tracking-wide text-nero">{t('orders.total')}</span>
+                        <PriceTag
+                            cents={selected.totalCents}
+                            currency={selected.currency}
+                            className="text-lg font-bold text-nero"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ZONE ACTIONS FIXES EN BAS */}
+                <div className="flex flex-col gap-2 border-t border-grigio-100 bg-bianco pt-4 mt-auto">
+                  {allowedNext.length > 0 && (
+                      <Button variant="primary" onClick={() => setStatusDialogOpen(true)} className="w-full">
+                        <ArrowRightLeft className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                        {t('orders.changeStatus')}
+                      </Button>
+                  )}
+                  {canCancelOrder(selected.status) && (
+                      <Button
+                          variant="destructive"
+                          className="w-full"
+                          loading={cancelMutation.isPending && cancelTarget?.id === selected.id}
+                          onClick={() => setCancelTarget(selected)}
+                      >
+                        <Ban className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                        {t('orders.cancel')}
+                      </Button>
+                  )}
+                </div>
+              </div>
+          )}
+        </Sheet>
+
+        {/* DIALOG DE CHANGEMENT DE STATUT */}
+        <Dialog
+            open={statusDialogOpen}
+            onClose={() => {
+              setStatusDialogOpen(false);
+              setPendingStatus(null);
+            }}
+            title={t('orders.changeStatus')}
+            description={t('orders.changeStatusHint')}
+            className="max-w-md"
+        >
+          <div className="mt-4 space-y-4">
+            <div className="space-y-2">
+              {allowedNext.map((status) => (
+                  <button
+                      key={status}
+                      type="button"
+                      onClick={() => setPendingStatus(status)}
+                      className={cn(
+                          'flex w-full items-center justify-between rounded-xl border p-4 text-left transition-all duration-200 ease-out',
+                          pendingStatus === status
+                              ? 'border-verde bg-verde-light/30 ring-2 ring-verde/20'
+                              : 'border-grigio-200 bg-bianco hover:border-grigio-300 hover:bg-grigio-50 shadow-sm hover:shadow-md'
+                      )}
                   >
-                    <span>
-                      {line.name} × {line.quantity}
-                    </span>
-                    <PriceTag cents={line.unitPriceCents * line.quantity} currency={selected.currency} />
-                  </li>
-                ))}
-              </ul>
+                    <OrderStatusBadge status={status} />
+                  </button>
+              ))}
             </div>
 
-            <div className="flex justify-between border-t border-grigio-200 pt-4">
-              <span className="font-semibold">{t('orders.total')}</span>
-              <PriceTag cents={selected.totalCents} currency={selected.currency} className="text-base font-bold" />
-            </div>
-
-            <p className="text-xs text-grigio-500">
-              {formatRelativeOrAbsolute(selected.createdAt)}
-            </p>
-
-            <div className="flex flex-col gap-2 border-t border-grigio-200 pt-4">
-              {allowedNext.length > 0 && (
-                <Button
-                  variant="primary"
-                  onClick={() => setStatusDialogOpen(true)}
-                  className="w-full"
-                >
-                  <ArrowRightLeft className="h-4 w-4" />
-                  {t('orders.changeStatus')}
-                </Button>
-              )}
-              {canCancelOrder(selected.status) && (
-                <Button
-                  variant="destructive"
-                  className="w-full"
-                  loading={cancelMutation.isPending}
-                  onClick={() => cancelMutation.mutate(selected.id)}
-                >
-                  <Ban className="h-4 w-4" />
-                  {t('orders.cancel')}
-                </Button>
-              )}
+            <div className="flex justify-end gap-3 border-t border-grigio-100 pt-5">
+              <Button variant="outline" onClick={() => { setStatusDialogOpen(false); setPendingStatus(null); }}>
+                {t('common.cancel')}
+              </Button>
+              <Button
+                  disabled={!pendingStatus || !selected}
+                  loading={statusMutation.isPending}
+                  onClick={() => {
+                    if (selected && pendingStatus) {
+                      statusMutation.mutate({ id: selected.id, status: pendingStatus });
+                    }
+                  }}
+              >
+                {t('orders.confirmStatus')}
+              </Button>
             </div>
           </div>
-        )}
-      </Sheet>
+        </Dialog>
 
-      <Dialog
-        open={statusDialogOpen}
-        onClose={() => {
-          setStatusDialogOpen(false);
-          setPendingStatus(null);
-        }}
-        title={t('orders.changeStatus')}
-        description={t('orders.changeStatusHint')}
-      >
-        <div className="space-y-3">
-          {allowedNext.map((status) => (
-            <button
-              key={status}
-              type="button"
-              onClick={() => setPendingStatus(status)}
-              className={`flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left transition-colors ${
-                pendingStatus === status
-                  ? 'border-verde bg-verde-light'
-                  : 'border-grigio-200 hover:bg-grigio-50'
-              }`}
-            >
-              <OrderStatusBadge status={status} />
-            </button>
-          ))}
-          <Button
-            className="mt-4 w-full"
-            disabled={!pendingStatus || !selected}
-            loading={statusMutation.isPending}
-            onClick={() => {
-              if (selected && pendingStatus) {
-                statusMutation.mutate({ id: selected.id, status: pendingStatus });
-              }
-            }}
-          >
-            {t('orders.confirmStatus')}
-          </Button>
-        </div>
-      </Dialog>
-    </div>
+        {/* DIALOG D'ANNULATION (confirmation + motif) */}
+        <CancelOrderDialog
+          open={!!cancelTarget}
+          onClose={() => setCancelTarget(null)}
+          order={cancelTarget}
+          onConfirm={(reason) => {
+            if (cancelTarget) {
+              cancelMutation.mutate({ id: cancelTarget.id, reason });
+            }
+          }}
+          loading={cancelMutation.isPending}
+        />
+      </div>
   );
 }

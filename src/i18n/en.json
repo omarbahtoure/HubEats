@@ -1,0 +1,73 @@
+{
+  "app": {
+    "name": "HubEats",
+    "tagline": "Back-office administration"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "orders": "Orders",
+    "menu": "Menu",
+    "stocks": "Inventory",
+    "expenses": "Expenses",
+    "users": "Users",
+    "notificationsAdmin": "Notifications",
+    "flags": "Feature flags",
+    "audit": "Audit",
+    "maintenance": "Maintenance",
+    "profile": "My profile"
+  },
+  "auth": {
+    "loginTitle": "Sign in",
+    "userEmail": "Email address",
+    "password": "Password",
+    "submit": "Sign in",
+    "logout": "Logout",
+    "backofficeHint": "Reserved for restaurant teams (staff, manager, tech admin). Clients and couriers use the mobile app."
+  },
+  "roles": {
+    "CLIENT": "Client",
+    "COURIER": "Courier",
+    "STAFF": "Staff",
+    "ADMIN": "Manager",
+    "SUPER_ADMIN": "Tech admin"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "errors": {
+    "INVALID_CREDENTIALS": "Incorrect email or password",
+    "UNAUTHORIZED": "Session expired-please sign in again",
+    "INVALID_REFRESH_TOKEN": "Invalid session-please sign in again",
+    "ACCESS_DENIED": "Access denied",
+    "BACKOFFICE_ACCESS_DENIED": "This account cannot access the back-office. Please use the client or courier mobile app.",
+    "ROUTE_ACCESS_DENIED": "You do not have permission to access this page",
+    "RESTAURANT_CLOSED": "The restaurant is closed",
+    "ORDERS_SUSPENDED": "Orders are temporarily suspended",
+    "VALIDATION_FAILED": "Please check the form fields",
+    "default": "An error occurred"
+  },
+  "orderStatus": {
+    "CREATED": "Created",
+    "PENDING_PAYMENT": "Pending payment",
+    "PAID": "Paid",
+    "PREPARING": "Preparing",
+    "READY": "Ready",
+    "DELIVERED": "Delivered",
+    "CANCELLED": "Cancelled"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "updatedAt": "Updated",
+    "todayRevenue": "Today's revenue",
+    "monthRevenue": "Monthly revenue",
+    "orders": "Orders",
+    "avgBasket": "Average basket",
+    "margin": "Gross margin (month)",
+    "lowStock": "Stock alerts"
+  },
+  "maintenance": {
+    "title": "Maintenance in progress",
+    "body": "HubEats is temporarily unavailable. Please try again in a few minutes."
+  }
+}

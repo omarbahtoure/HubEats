@@ -69,3 +69,49 @@ export function resetOrderNumbering(): void {
     /* ignore */
   }
 }
+
+/** Recherche inverse : depuis un numéro séquentiel, retrouve l'UUID associé. */
+export function findUuidByOrderNumber(n: number): string | null {
+  const state = readState();
+  for (const [uuid, num] of Object.entries(state.map)) {
+    if (num === n) return uuid;
+  }
+  return null;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Tente de comprendre une saisie utilisateur (UUID complet OU numéro séquentiel)
+ * et retourne :
+ *  - { kind: 'uuid', uuid } si c'est un UUID valide
+ *  - { kind: 'number', n, uuid } si c'est un numéro séquentiel connu (n=42)
+ *  - { kind: 'number', n, uuid: null } si numéro inconnu localement
+ *  - { kind: 'unknown' } si format incompris
+ *
+ * Accepte les formats : `42`, `N°42`, `n°42`, `#42`, `0042`, `N°0042`, UUID.
+ */
+export type ParsedOrderInput =
+  | { kind: 'uuid'; uuid: string }
+  | { kind: 'number'; n: number; uuid: string | null }
+  | { kind: 'unknown' };
+
+export function parseOrderInput(raw: string): ParsedOrderInput {
+  const trimmed = raw.trim();
+  if (!trimmed) return { kind: 'unknown' };
+
+  if (UUID_RE.test(trimmed)) {
+    return { kind: 'uuid', uuid: trimmed.toLowerCase() };
+  }
+
+  // N°42, n°42, #42, 0042, 42
+  const numMatch = trimmed.match(/^(?:n°|N°|#)?\s*0*(\d+)$/i);
+  if (numMatch) {
+    const n = parseInt(numMatch[1], 10);
+    if (Number.isFinite(n) && n > 0) {
+      return { kind: 'number', n, uuid: findUuidByOrderNumber(n) };
+    }
+  }
+
+  return { kind: 'unknown' };
+}

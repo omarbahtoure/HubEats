@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__webstorm__find_files_by_name_keyword"
+    ]
+  }
+}

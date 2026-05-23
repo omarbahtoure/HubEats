@@ -1,4 +1,5 @@
 import { apiClient, apiGet, apiPost } from '@/api/client';
+import { getOrderNumber } from '@/lib/order-numbering';
 import type {
   CancelOrderRequest,
   ChangeStatusRequest,
@@ -145,7 +146,21 @@ export function filterOrders(orders: OrderResponse[], filters: OrderFilters): Or
         return false;
       if (filters.search) {
         const q = filters.search.toLowerCase();
+        // Extrait les chiffres de la query pour matcher le N° séquentiel
+        // (ex: "N°42", "n42", "#0042", "42" → on cherche "42")
+        const numericPart = q.replace(/[^0-9]/g, '');
+        const orderNum = String(getOrderNumber(o.id));
+        const orderNumPadded = orderNum.padStart(4, '0');
+
+        const matchesNumber =
+          numericPart.length > 0 &&
+          (orderNum === numericPart ||
+            orderNumPadded === numericPart ||
+            orderNum.startsWith(numericPart) ||
+            orderNumPadded.startsWith(numericPart));
+
         const matches =
+          matchesNumber ||
           o.id.toLowerCase().includes(q) ||
           o.customerEmail.toLowerCase().includes(q) ||
           (o.deliveryAddress ?? '').toLowerCase().includes(q) ||

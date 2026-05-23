@@ -43,6 +43,24 @@ export interface ImageUploadResponse {
   thumbnailUrl: string;
 }
 
+// ============ SUPPLEMENTS ============
+export interface SupplementResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  priceCents: number;
+  currency: string;
+  available: boolean;
+}
+
+export interface SupplementRequest {
+  name: string;
+  description?: string | null;
+  priceCents: number;
+  currency: string;
+  available: boolean;
+}
+
 // ============ ORDERS ============
 export interface OrderLineResponse {
   menuItemId: string;
@@ -195,6 +213,96 @@ export interface FeatureFlagResponse {
   updatedBy: string;
 }
 
+// ============ STOCK ============
+export type StockType = 'RAW_MATERIAL' | 'FINISHED_PRODUCT';
+export type StockUnit = 'KG' | 'GRAM' | 'LITER' | 'ML' | 'UNIT' | 'PIECE';
+export type MovementType = 'IN' | 'OUT' | 'ADJUSTMENT' | 'WASTE';
+
+export interface StockResponse {
+  id: string;
+  name: string;
+  sku: string;
+  type: StockType;
+  unit: StockUnit;
+  quantity: number;
+  minThreshold: number;
+  unitCostCents: number | null;
+  currency: string | null;
+  supplier: string | null;
+  lowStock: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StockRequest {
+  name: string;
+  sku: string;
+  type: StockType;
+  unit: StockUnit;
+  minThreshold: number;
+  unitCostCents?: number | null;
+  currency?: string | null;
+  supplier?: string | null;
+}
+
+export interface MovementRequest {
+  type: MovementType;
+  quantity: number;
+  reason?: string;
+}
+
+export interface StockMovementResponse {
+  id: string;
+  stockId: string;
+  type: MovementType;
+  quantity: number;
+  reason: string | null;
+  performedBy: string;
+  performedAt: string;
+}
+
+// ============ EXPENSES ============
+export type ExpenseCategory =
+  | 'SUPPLIES'
+  | 'UTILITIES'
+  | 'RENT'
+  | 'SALARIES'
+  | 'MAINTENANCE'
+  | 'MARKETING'
+  | 'TAXES'
+  | 'OTHER';
+
+export interface ExpenseRequest {
+  category: ExpenseCategory;
+  description: string;
+  amountCents: number;
+  currency: string;
+  expenseDate: string; // YYYY-MM-DD
+  supplier?: string | null;
+  invoiceRef?: string | null;
+  notes?: string | null;
+}
+
+export interface ExpenseResponse extends ExpenseRequest {
+  id: string;
+  paidBy: string;
+  createdAt: string;
+}
+
+export interface ExpenseStatsSummary {
+  todayCents: number;
+  monthCents: number;
+  yearCents: number;
+  totalCents: number;
+  currency: string;
+}
+
+export interface ExpenseByCategoryEntry {
+  category: ExpenseCategory;
+  amountCents: number;
+  count?: number;
+}
+
 // ============ AUDIT LOG ============
 export type AuditAction =
   | 'FLAG_CREATED'
@@ -254,6 +362,28 @@ export interface NotificationResponse {
 
 export interface UnreadCountResponse {
   count: number;
+}
+
+export type DeviceTokenPlatform = 'IOS' | 'ANDROID' | 'WEB';
+
+export interface DeviceTokenResponse {
+  id: string;
+  platform: DeviceTokenPlatform;
+  deviceName: string | null;
+  lastSeenAt: string;
+  createdAt: string;
+}
+
+export interface TestPushRequest {
+  userEmail: string;
+  title: string;
+  body: string;
+  data?: Record<string, string>;
+}
+
+export interface TestPushResponse {
+  sentTo: string;
+  devicesReached: number;
 }
 
 export interface NotificationPreferenceResponse {
