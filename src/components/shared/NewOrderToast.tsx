@@ -1,4 +1,4 @@
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingBag } from '@/lib/lucide-custom';
 import type { OrderResponse } from '@/api/types';
 import { formatOrderNumber } from '@/lib/order-numbering';
 

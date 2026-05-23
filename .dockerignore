@@ -1,0 +1,55 @@
+# --- Dépendances (réinstallées avec npm ci dans le build) ---
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Build local ---
+dist
+dist-ssr
+.vite
+
+# --- Tooling / config local ---
+.git
+.gitignore
+.gitattributes
+.github
+.vscode
+.idea
+*.code-workspace
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- Tests / coverage ---
+coverage
+*.lcov
+.nyc_output
+
+# --- Docs et fichiers volumineux non utilisés au build ---
+README.md
+docs/ICONS-INVENTORY.md
+MOBILE-DESIGN-SYSTEM.md
+PROMPT-MOBILE-MAQUETTES.md
+docs
+
+# --- Docker (évite la récursion) ---
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# --- .env de prod : passés via --build-arg, jamais copiés dans l'image ---
+.env
+.env.local
+.env.*.local
+# On laisse .env.development et .env.production car Vite les lit selon le mode
+# Mais en réalité Vite priorise les ARG/ENV passés explicitement → safe.
+
+# --- Logs ---
+*.log
+logs
+
+# --- Worktrees éventuels ---
+.worktrees

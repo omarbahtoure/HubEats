@@ -2,37 +2,58 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==============================================================
+   THÈME HUBEATS — Light = blanc / Dark = noir
+   Règle d'or :
+    - LIGHT : surfaces blanches (#FFFFFF / #FAFAFA), textes nero
+    - DARK  : surfaces noires (#0F0F0F / #161616), textes bianco
+    - Les ÉLÉMENTS (verde, rosso, warning, info, purple) restent
+      contrastés sur les deux modes — c'est ce qui donne l'identité
+    - Ombres : quasi nulles (0,03 à 0,05 alpha). Pas de relief lourd.
+   ============================================================== */
+
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 10%;
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 46%;
-    --border: 220 13% 91%;
-    --ring: 152 100% 29%;
+    /* ============ LIGHT ============ */
+    --bg-page:        0 0% 98%;        /* fond scaffold (presque blanc) */
+    --bg-surface:     0 0% 100%;       /* cards, dialogs, sidebar */
+    --bg-surface-2:   220 14% 96%;     /* surfaces secondaires (filtres, hover) */
+    --text-base:      0 0% 10%;        /* texte principal */
+    --text-muted:     220 9% 46%;      /* texte secondaire */
+    --text-faint:     220 9% 55%;      /* placeholders, métadonnées */
+    --border-soft:    220 13% 91%;     /* borders standards */
+    --border-strong:  220 13% 80%;     /* borders accentuées */
 
-    --color-verde: #009246;
-    --color-verde-hover: #007a3a;
-    --color-verde-light: #e6f4ec;
-    --color-bianco: #ffffff;
-    --color-bianco-soft: #fafafa;
-    --color-rosso: #ce2b37;
-    --color-rosso-hover: #a52129;
-    --color-rosso-light: #fbeaeb;
-    --color-nero: #1a1a1a;
+    /* Compat HSL (rétro-compat composants existants) */
+    --background:     var(--bg-page);
+    --foreground:     var(--text-base);
+    --muted:          var(--bg-surface-2);
+    --muted-foreground: var(--text-muted);
+    --border:         var(--border-soft);
+    --ring:           152 100% 29%;
   }
 
   .dark {
-    --background: 0 0% 7%;
-    --foreground: 0 0% 98%;
-    --muted: 0 0% 15%;
-    --muted-foreground: 220 9% 65%;
-    --border: 0 0% 18%;
-    --ring: 152 80% 40%;
+    /* ============ DARK ============ */
+    --bg-page:        0 0% 6%;         /* noir profond */
+    --bg-surface:     0 0% 9%;         /* cards : juste un cheveu plus clair */
+    --bg-surface-2:   0 0% 12%;        /* surfaces secondaires */
+    --text-base:      0 0% 96%;        /* texte principal blanc cassé */
+    --text-muted:     0 0% 68%;        /* texte secondaire */
+    --text-faint:     0 0% 55%;        /* placeholders */
+    --border-soft:    0 0% 16%;        /* borders */
+    --border-strong:  0 0% 22%;        /* borders accentuées */
+
+    --background:     var(--bg-page);
+    --foreground:     var(--text-base);
+    --muted:          var(--bg-surface-2);
+    --muted-foreground: var(--text-muted);
+    --border:         var(--border-soft);
+    --ring:           152 70% 50%;
   }
 
   * {
-    @apply border-grigio-200;
+    border-color: hsl(var(--border));
   }
 
   html {
@@ -40,24 +61,24 @@
   }
 
   body {
-    @apply bg-bianco-soft font-sans text-nero min-h-screen;
+    background-color: hsl(var(--bg-page));
+    color: hsl(var(--text-base));
+    @apply font-sans min-h-screen;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 
-  h1,
-  h2,
-  h3 {
-    @apply font-display tracking-tight text-nero;
+  h1, h2, h3 {
+    @apply font-display tracking-tight;
+    color: hsl(var(--text-base));
   }
 
   :focus-visible {
-    @apply outline-none ring-2 ring-verde ring-offset-2 ring-offset-bianco;
+    @apply outline-none ring-2 ring-verde ring-offset-2;
+    --tw-ring-offset-color: hsl(var(--bg-page));
   }
 
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+    *, *::before, *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
@@ -69,4 +90,130 @@
   .text-balance {
     text-wrap: balance;
   }
+}
+
+/* ==============================================================
+   OVERRIDES GLOBAUX (light + dark)
+   ==============================================================
+   Pourquoi : les composants existants utilisent en dur `bg-bianco`,
+   `text-nero`, `bg-grigio-50`, `text-grigio-500`, `border-grigio-200`.
+   Plutôt que de patcher chaque fichier, on inverse ici via les CSS
+   variables, automatiquement en fonction de `.dark` sur <html>.
+
+   Spécificité gagnée via `html` + classe → écrase les utilities
+   Tailwind (qui ont spécificité 0,1,0).
+   ============================================================== */
+
+/* ===== SURFACES ===== */
+html .bg-bianco,
+html .bg-bianco\/80,
+html .bg-bianco\/90 {
+  background-color: hsl(var(--bg-surface));
+}
+html .bg-bianco-soft {
+  background-color: hsl(var(--bg-page));
+}
+
+html .bg-grigio-50,
+html .bg-grigio-50\/40,
+html .bg-grigio-50\/50,
+html .bg-grigio-50\/60,
+html .bg-grigio-50\/80 {
+  background-color: hsl(var(--bg-surface-2));
+}
+html .bg-grigio-100 {
+  background-color: hsl(var(--bg-surface-2));
+}
+html .bg-grigio-200 {
+  background-color: hsl(var(--border-strong));
+}
+
+html .hover\:bg-grigio-50:hover,
+html .hover\:bg-grigio-100:hover {
+  background-color: hsl(var(--bg-surface-2));
+}
+
+/* ===== TEXTES ===== */
+html .text-nero,
+html .hover\:text-nero:hover {
+  color: hsl(var(--text-base));
+}
+html .text-grigio-700 { color: hsl(var(--text-base) / 0.85); }
+html .text-grigio-600 { color: hsl(var(--text-base) / 0.75); }
+html .text-grigio-500 { color: hsl(var(--text-muted)); }
+html .text-grigio-400 { color: hsl(var(--text-faint)); }
+html .text-grigio-300 { color: hsl(var(--text-faint) / 0.7); }
+
+/* ===== BORDERS ===== */
+html .border-grigio-100,
+html .border-grigio-200,
+html .border-grigio-300,
+html .divide-grigio-100 > * + *,
+html .divide-grigio-200 > * + * {
+  border-color: hsl(var(--border-soft));
+}
+
+/* ===== OMBRES QUASI-NULLES ===== */
+/* On override les shadows Tailwind avec quelque chose d'extrêmement subtil.
+   En dark : on supprime totalement (les borders suffisent). */
+html .shadow-sm   { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.03); }
+html .shadow,
+html .shadow-md   { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04); }
+html .shadow-lg   { box-shadow: 0 2px 4px -1px rgb(0 0 0 / 0.05); }
+html .shadow-xl   { box-shadow: 0 4px 8px -2px rgb(0 0 0 / 0.06); }
+html .shadow-2xl  { box-shadow: 0 6px 12px -3px rgb(0 0 0 / 0.08); }
+
+html.dark .shadow-sm,
+html.dark .shadow,
+html.dark .shadow-md,
+html.dark .shadow-lg {
+  box-shadow: none;
+}
+html.dark .shadow-xl,
+html.dark .shadow-2xl {
+  /* Pour modals/sheets : juste un halo sombre minimal */
+  box-shadow: 0 6px 20px -4px rgb(0 0 0 / 0.5);
+}
+
+/* ===== SHADOWS COLORÉES (verde / rosso) =====
+   Restent visibles mais discrètes — pour les CTA primary/destructive */
+html .shadow-verde   { box-shadow: 0 2px 6px 0 rgb(0 146 70 / 0.15); }
+html .shadow-rosso   { box-shadow: 0 2px 6px 0 rgb(206 43 55 / 0.15); }
+html .hover\:shadow-verde:hover { box-shadow: 0 3px 10px 0 rgb(0 146 70 / 0.22); }
+html .hover\:shadow-rosso:hover { box-shadow: 0 3px 10px 0 rgb(206 43 55 / 0.22); }
+
+/* ===== ÉLÉMENTS SÉMANTIQUES — NE PAS TOUCHER =====
+   `bg-verde`, `bg-rosso`, `bg-warning`, `bg-info`, `bg-purple`
+   et leurs `dark:` versions restent identiques. On adapte juste
+   les variantes `-light` pour qu'elles ne ressortent pas trop en dark. */
+html.dark .bg-verde-light   { background-color: hsl(152 30% 14%); }
+html.dark .bg-rosso-light   { background-color: hsl(354 35% 16%); }
+html.dark .bg-warning-light { background-color: hsl(40 50% 14%); }
+html.dark .bg-info-light    { background-color: hsl(220 60% 18%); }
+html.dark .bg-purple-light  { background-color: hsl(252 50% 18%); }
+
+html.dark .bg-verde-light\/40,
+html.dark .bg-verde-light\/50,
+html.dark .bg-verde-light\/60 { background-color: hsl(152 30% 14% / 0.5); }
+html.dark .bg-rosso-light\/40,
+html.dark .bg-rosso-light\/50,
+html.dark .bg-rosso-light\/60 { background-color: hsl(354 35% 16% / 0.5); }
+html.dark .bg-warning-light\/40,
+html.dark .bg-warning-light\/50,
+html.dark .bg-warning-light\/60 { background-color: hsl(40 50% 14% / 0.5); }
+html.dark .bg-info-light\/40,
+html.dark .bg-info-light\/50,
+html.dark .bg-info-light\/60 { background-color: hsl(220 60% 18% / 0.5); }
+
+/* Texte "dark" (verde-dark, rosso-dark, etc.) → éclairci sur fond sombre */
+html.dark .text-verde-dark   { color: #5ed28f; }
+html.dark .text-rosso-dark   { color: #ff8e94; }
+html.dark .text-warning-dark { color: #f5c466; }
+html.dark .text-info-dark    { color: #7aa3f5; }
+html.dark .text-purple-dark  { color: #c1adf7; }
+
+/* Skeletons : pulse sur fond surface secondaire */
+html.dark .animate-pulse.bg-grigio-100,
+html.dark .animate-pulse .bg-grigio-100 {
+  background-color: hsl(var(--bg-surface-2));
 }

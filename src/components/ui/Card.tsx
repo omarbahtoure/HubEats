@@ -1,6 +1,11 @@
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/cn';
 
+/**
+ * Card sobre — border + ombre quasi-nulle (~0,03 alpha).
+ * Le bg `bg-bianco` et `border-grigio-200` sont overridés globalement
+ * dans `globals.css` pour basculer light/dark automatiquement.
+ */
 export function Card({
   className,
   children,
@@ -12,13 +17,13 @@ export function Card({
 }) {
   const Comp = hover ? motion.div : 'div';
   const motionProps = hover
-    ? { whileHover: { y: -2 }, transition: { duration: 0.2 } }
+    ? { whileHover: { y: -1 }, transition: { duration: 0.15 } }
     : {};
 
   return (
     <Comp
       className={cn(
-        'rounded-xl border border-grigio-200 bg-bianco p-6 shadow-md',
+        'rounded-xl border border-grigio-200 bg-bianco p-6 shadow-sm',
         className,
       )}
       {...motionProps}

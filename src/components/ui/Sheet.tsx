@@ -1,5 +1,5 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { X } from 'lucide-react';
+﻿import { motion, AnimatePresence } from 'framer-motion';
+import { X } from '@/lib/lucide-custom';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 

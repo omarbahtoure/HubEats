@@ -28,6 +28,9 @@ interface OrdersFeedState {
 
   markHighlighted: (id: string) => void;
   clearHighlight: (id: string) => void;
+
+  /** Mode démo : injecte une commande factice pour vérifier le flux toast+son. */
+  simulateNewOrder: () => void;
 }
 
 export const useOrdersFeedStore = create<OrdersFeedState>((set, get) => ({
@@ -106,4 +109,38 @@ export const useOrdersFeedStore = create<OrdersFeedState>((set, get) => ({
 
   clearHighlight: (id) =>
     set((s) => ({ highlightedIds: s.highlightedIds.filter((x) => x !== id) })),
+
+  simulateNewOrder: () => {
+    const fakeId =
+      typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `sim-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const fakeOrder: OrderResponse = {
+      id: fakeId,
+      customerEmail: 'demo@hubeats.test',
+      status: 'PAID', // status "fresh" → déclenche le tick + le son + le toast
+      orderType: Math.random() > 0.5 ? 'DELIVERY' : 'TAKEAWAY',
+      totalCents: 12500 + Math.round(Math.random() * 20000),
+      currency: 'MAD',
+      deliveryAddress: 'Démo — 12 Rue Mohammed V, Casablanca',
+      deliveryAddressLat: null,
+      deliveryAddressLng: null,
+      lines: [
+        {
+          menuItemId: 'sim-item-1',
+          name: 'Pizza Margherita',
+          unitPriceCents: 7500,
+          quantity: 1,
+        },
+        {
+          menuItemId: 'sim-item-2',
+          name: 'Coca Cola',
+          unitPriceCents: 2500,
+          quantity: 2,
+        },
+      ],
+      createdAt: new Date().toISOString(),
+    };
+    get().upsert(fakeOrder);
+  },
 }));

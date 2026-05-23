@@ -1,0 +1,40 @@
+# ============================================================================
+# HubEats Back-office — override docker-compose pour la prod
+# ============================================================================
+# À appliquer en plus du compose de base :
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Différences vs dev :
+#   - Pas de fallback host.docker.internal (les vraies URLs HTTPS sont requises)
+#   - Image taggée par version (HUBEATS_VERSION)
+#   - Logs JSON structurés rotation 10MB × 5
+#   - Restart policy stricte
+#   - Réseau externe (créé par l'orchestrateur ou un compose de niveau supérieur)
+# ============================================================================
+
+services:
+
+  admin:
+    image: hubeats/admin:${HUBEATS_VERSION:-latest}
+    build:
+      args:
+        # Aucune valeur par défaut → fail si non fournies à l'environnement
+        VITE_API_BASE: ${VITE_API_BASE:?VITE_API_BASE requis en prod}
+        VITE_WS_BASE:  ${VITE_WS_BASE:?VITE_WS_BASE requis en prod}
+    restart: always
+    ports:
+      # En prod on s'attend à être derrière un reverse proxy (Traefik / Caddy /
+      # Nginx host). On expose juste sur loopback.
+      - "127.0.0.1:${ADMIN_HOST_PORT:-8081}:80"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    # Optionnel : labels Traefik si tu utilises Traefik comme reverse proxy
+    # labels:
+    #   - "traefik.enable=true"
+    #   - "traefik.http.routers.hubeats-admin.rule=Host(`admin.restaurant-x.ma`)"
+    #   - "traefik.http.routers.hubeats-admin.entrypoints=websecure"
+    #   - "traefik.http.routers.hubeats-admin.tls.certresolver=letsencrypt"
+    #   - "traefik.http.services.hubeats-admin.loadbalancer.server.port=80"

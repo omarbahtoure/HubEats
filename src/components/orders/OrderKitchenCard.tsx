@@ -1,6 +1,6 @@
 import { useEffect, useState, type DragEvent } from 'react';
 import { motion } from 'framer-motion';
-import { Clock, ArrowRight, Bike, ShoppingBag, AlertTriangle, Ban, Sparkles, GripVertical } from 'lucide-react';
+import { Clock, ArrowRight, Bike, ShoppingBag, AlertTriangle, Ban, Sparkles, GripVertical } from '@/lib/lucide-custom';
 import { Button } from '@/components/ui/Button';
 import { PriceTag } from '@/components/shared/PriceTag';
 import { cn } from '@/lib/cn';

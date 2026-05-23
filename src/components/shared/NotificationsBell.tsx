@@ -10,7 +10,7 @@ import {
   Loader2,
   Settings,
   X,
-} from 'lucide-react';
+} from '@/lib/lucide-custom';
 import { Button } from '@/components/ui/Button';
 import { NotificationPreferencesDialog } from '@/components/shared/NotificationPreferencesDialog';
 import { cn } from '@/lib/cn';

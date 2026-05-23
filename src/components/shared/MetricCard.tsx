@@ -1,5 +1,5 @@
-import { motion } from 'framer-motion';
-import type { LucideIcon } from 'lucide-react';
+﻿import { motion } from 'framer-motion';
+import type { LucideIcon } from '@/lib/lucide-custom';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { cn } from '@/lib/cn';
@@ -58,8 +58,11 @@ export function MetricCard({
             </p>
           )}
         </div>
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-verde-light text-verde">
-          <Icon className="h-5 w-5" aria-hidden />
+        {/* Conteneur élargi + fond neutre : laisse parler les couleurs natives
+            des icônes PNG 3D. Pour les icônes Lucide monochromes, on garde
+            une teinte verde via `text-verde`. */}
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-grigio-50 text-verde">
+          <Icon className="h-12 w-12" aria-hidden />
         </div>
       </div>
     </Card>

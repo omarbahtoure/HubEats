@@ -1,0 +1,69 @@
+# ============================================================================
+# HubEats Back-office — docker-compose
+# ============================================================================
+# Usage typique :
+#
+#   # Build + run en local pointant sur le BFF du host :
+#   docker compose up --build
+#
+#   # Build pour la prod en passant les URLs publiques :
+#   VITE_API_BASE=https://api.restaurant-x.ma \
+#   VITE_WS_BASE=wss://realtime.restaurant-x.ma \
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Rappels :
+#   - Les vars VITE_* sont INJECTÉES AU BUILD (Vite les inline dans le bundle).
+#     → changer d'env = REBUILD obligatoire.
+#   - L'image finale ne contient AUCUN secret : tout est public côté front.
+# ============================================================================
+
+services:
+
+  admin:
+    container_name: hubeats-admin
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Valeurs par défaut = dev local. Override possible via .env ou CLI :
+        #   VITE_API_BASE=https://… docker compose up --build
+        VITE_API_BASE: ${VITE_API_BASE:-http://host.docker.internal:8080}
+        VITE_WS_BASE:  ${VITE_WS_BASE:-ws://host.docker.internal:8087}
+    image: hubeats/admin:latest
+    restart: unless-stopped
+    ports:
+      # 8081 sur le host → 80 dans le container.
+      # On évite 8080 (BFF) et 5173 (vite dev).
+      - "${ADMIN_HOST_PORT:-8081}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    # Sécurité runtime — empêche d'écrire dans le FS (nginx n'en a pas besoin)
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+    security_opt:
+      - no-new-privileges:true
+    # Limites raisonnables pour une SPA statique
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+        reservations:
+          memory: 32M
+    # Pour que `host.docker.internal` résolve l'hôte sous Linux
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - hubeats
+
+networks:
+  hubeats:
+    driver: bridge
+    name: hubeats-net

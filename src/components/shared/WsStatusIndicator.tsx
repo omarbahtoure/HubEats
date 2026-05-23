@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Wifi, WifiOff, Loader2 } from 'lucide-react';
+import { Wifi, WifiOff, Loader2 } from '@/lib/lucide-custom';
 import type { WsStatus } from '@/hooks/useAdminFeed';
 import { cn } from '@/lib/cn';
 

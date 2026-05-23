@@ -17,6 +17,8 @@ export const ROUTE_ACCESS: Record<string, readonly Role[]> = {
   '/flags': ['SUPER_ADMIN'],
   '/audit': ['SUPER_ADMIN'],
   '/maintenance': ['SUPER_ADMIN'],
+  '/notifications-admin': ['STAFF', 'ADMIN', 'SUPER_ADMIN'],
+  '/profile': BACKOFFICE_ROLES,
   '/access-denied': BACKOFFICE_ROLES,
 };
 
@@ -32,6 +34,7 @@ export const NAV_ITEMS: {
     | 'nav.stocks'
     | 'nav.expenses'
     | 'nav.users'
+    | 'nav.notificationsAdmin'
     | 'nav.flags'
     | 'nav.audit'
     | 'nav.maintenance';
@@ -42,6 +45,7 @@ export const NAV_ITEMS: {
     | 'stocks'
     | 'expenses'
     | 'users'
+    | 'notificationsAdmin'
     | 'flags'
     | 'audit'
     | 'maintenance';
@@ -52,6 +56,7 @@ export const NAV_ITEMS: {
   { to: '/stocks', labelKey: 'nav.stocks', iconName: 'stocks' },
   { to: '/expenses', labelKey: 'nav.expenses', iconName: 'expenses' },
   { to: '/users', labelKey: 'nav.users', iconName: 'users' },
+  { to: '/notifications-admin', labelKey: 'nav.notificationsAdmin', iconName: 'notificationsAdmin' },
   { to: '/flags', labelKey: 'nav.flags', iconName: 'flags' },
   { to: '/audit', labelKey: 'nav.audit', iconName: 'audit' },
   { to: '/maintenance', labelKey: 'nav.maintenance', iconName: 'maintenance' },
@@ -65,7 +70,10 @@ export const PERMISSIONS = {
   auditLog: ['SUPER_ADMIN'] as const satisfies readonly Role[],
   maintenanceServices: ['SUPER_ADMIN'] as const satisfies readonly Role[],
   stocksWrite: ['ADMIN', 'SUPER_ADMIN'] as const satisfies readonly Role[],
+  stocksMovements: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const satisfies readonly Role[],
+  stocksDelete: ['SUPER_ADMIN'] as const satisfies readonly Role[],
   expensesWrite: ['ADMIN', 'SUPER_ADMIN'] as const satisfies readonly Role[],
+  expensesDelete: ['SUPER_ADMIN'] as const satisfies readonly Role[],
   orderTransitions: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const satisfies readonly Role[],
   menuWrite: ['STAFF', 'ADMIN', 'SUPER_ADMIN'] as const satisfies readonly Role[],
   /** Soft delete menu-ADMIN+ uniquement (BFF). */

@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom';
-import { ShieldOff } from 'lucide-react';
+﻿import { Link } from 'react-router-dom';
+import { ShieldOff } from '@/lib/lucide-custom';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useAuth } from '@/hooks/useAuth';
