@@ -5,6 +5,7 @@ import type {
   OrderStatus,
   OrderStatusChangedEvent,
   PaymentValidatedEvent,
+  DeliveryStatusChangedEvent,
 } from '@/api/types';
 
 const HIGHLIGHT_MS = 6000;
@@ -90,6 +91,16 @@ export const useOrdersFeedStore = create<OrdersFeedState>((set, get) => ({
     if (type === 'payment.validated') {
       const ev = data as PaymentValidatedEvent;
       void get().fetchAndUpsert(ev.orderId);
+      return;
+    }
+    if (type === 'delivery.status-changed') {
+      // Quand un livreur prend en charge / livre la commande, le back met à
+      // jour le statut de la commande (READY → DELIVERED). On resync pour
+      // que la carte disparaisse de la colonne "Prêtes" du kanban.
+      const ev = data as DeliveryStatusChangedEvent;
+      if (ev?.orderId) {
+        void get().fetchAndUpsert(ev.orderId);
+      }
     }
   },
 

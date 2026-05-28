@@ -439,6 +439,15 @@ export interface OrderStatusChangedEvent {
   changedAt: string;
 }
 
+export interface DeliveryStatusChangedEvent {
+  orderId: string;
+  customerEmail?: string;
+  previousStatus?: string;
+  newStatus?: string;
+  changedBy?: string;
+  changedAt?: string;
+}
+
 export interface FeatureFlagChangedEvent {
   name: string;
   enabled: boolean;
