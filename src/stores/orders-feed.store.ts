@@ -128,6 +128,7 @@ export const useOrdersFeedStore = create<OrdersFeedState>((set, get) => ({
         : `sim-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const fakeOrder: OrderResponse = {
       id: fakeId,
+      orderNumber: null,
       customerEmail: 'demo@hubeats.test',
       status: 'PAID', // status "fresh" → déclenche le tick + le son + le toast
       orderType: Math.random() > 0.5 ? 'DELIVERY' : 'TAKEAWAY',

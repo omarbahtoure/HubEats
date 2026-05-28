@@ -149,7 +149,7 @@ export function filterOrders(orders: OrderResponse[], filters: OrderFilters): Or
         // Extrait les chiffres de la query pour matcher le N° séquentiel
         // (ex: "N°42", "n42", "#0042", "42" → on cherche "42")
         const numericPart = q.replace(/[^0-9]/g, '');
-        const orderNum = String(getOrderNumber(o.id));
+        const orderNum = String(getOrderNumber(o));
         const orderNumPadded = orderNum.padStart(4, '0');
 
         const matchesNumber =

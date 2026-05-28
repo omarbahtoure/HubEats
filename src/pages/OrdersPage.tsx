@@ -554,7 +554,7 @@ export function OrdersPage() {
                             onClick={() => setSelected(order)}
                         >
                           <td className="px-4 py-3 font-mono text-xs font-semibold text-verde-dark">
-                            {formatOrderNumber(order.id)}
+                            {formatOrderNumber(order)}
                           </td>
                           <td className="px-4 py-3 font-medium text-nero">{order.customerEmail}</td>
                           <td className="px-4 py-3">
@@ -585,7 +585,7 @@ export function OrdersPage() {
         <Sheet
             open={!!selected}
             onClose={() => setSelected(null)}
-            title={selected ? `${t('orders.detail')} ${formatOrderNumber(selected.id)}` : ''}
+            title={selected ? `${t('orders.detail')} ${formatOrderNumber(selected)}` : ''}
         >
           {selected && (
               <div className="flex h-full flex-col">

@@ -71,6 +71,12 @@ export interface OrderLineResponse {
 
 export interface OrderResponse {
   id: string;
+  /**
+   * Numéro lisible émis par le back (V6 ordering). Source de vérité
+   * partagée avec l'app mobile. Peut être null pour les commandes
+   * anciennes ou simulées.
+   */
+  orderNumber?: number | null;
   customerEmail: string;
   status: OrderStatus;
   orderType: OrderType;
