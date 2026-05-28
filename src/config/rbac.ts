@@ -14,6 +14,7 @@ export const ROUTE_ACCESS: Record<string, readonly Role[]> = {
   '/stocks': ['ADMIN', 'SUPER_ADMIN'],
   '/expenses': ['ADMIN', 'SUPER_ADMIN'],
   '/users': ['ADMIN', 'SUPER_ADMIN'],
+  '/couriers': ['STAFF', 'ADMIN', 'SUPER_ADMIN'],
   '/flags': ['SUPER_ADMIN'],
   '/audit': ['SUPER_ADMIN'],
   '/maintenance': ['SUPER_ADMIN'],
@@ -34,6 +35,7 @@ export const NAV_ITEMS: {
     | 'nav.stocks'
     | 'nav.expenses'
     | 'nav.users'
+    | 'nav.couriers'
     | 'nav.notificationsAdmin'
     | 'nav.flags'
     | 'nav.audit'
@@ -45,6 +47,7 @@ export const NAV_ITEMS: {
     | 'stocks'
     | 'expenses'
     | 'users'
+    | 'couriers'
     | 'notificationsAdmin'
     | 'flags'
     | 'audit'
@@ -56,6 +59,7 @@ export const NAV_ITEMS: {
   { to: '/stocks', labelKey: 'nav.stocks', iconName: 'stocks' },
   { to: '/expenses', labelKey: 'nav.expenses', iconName: 'expenses' },
   { to: '/users', labelKey: 'nav.users', iconName: 'users' },
+  { to: '/couriers', labelKey: 'nav.couriers', iconName: 'couriers' },
   { to: '/notifications-admin', labelKey: 'nav.notificationsAdmin', iconName: 'notificationsAdmin' },
   { to: '/flags', labelKey: 'nav.flags', iconName: 'flags' },
   { to: '/audit', labelKey: 'nav.audit', iconName: 'audit' },
