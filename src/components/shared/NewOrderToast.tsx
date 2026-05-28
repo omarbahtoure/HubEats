@@ -23,7 +23,7 @@ export function NewOrderToast({ order, onClick }: NewOrderToastProps) {
           Nouvelle commande
         </p>
         <p className="truncate text-sm font-semibold text-nero">
-          {formatOrderNumber(order.id)}-{order.customerEmail}
+          {formatOrderNumber(order)}-{order.customerEmail}
         </p>
         <p className="mt-0.5 text-[11px] text-grigio-500">Cliquer pour ouvrir</p>
       </div>

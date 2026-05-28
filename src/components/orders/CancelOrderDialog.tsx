@@ -45,7 +45,7 @@ export function CancelOrderDialog({
 
   if (!order) return null;
 
-  const orderNum = formatOrderNumber(order.id);
+  const orderNum = formatOrderNumber(order);
 
   return (
     <Dialog
