@@ -13,7 +13,7 @@ import {
   Package,
   Categorie,
   Depenses,
-  Bike,
+  Delivry,
 } from '@/lib/lucide-custom';
 import { cn } from '@/lib/cn';
 import { t } from '@/i18n';
@@ -28,7 +28,7 @@ const ICONS = {
   stocks: Package,       // /icone_personaliser/Package.png   (boîtes 3D)
   expenses: Depenses,    // /icone_personaliser/depenses.png  (pièces + ↓ rouge — à déposer)
   users: Users,
-  couriers: Bike,
+  couriers: Delivry,
   notificationsAdmin: Megaphone,
   flags: ShieldAlert,
   audit: Activity,
