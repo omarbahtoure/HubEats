@@ -1,7 +1,7 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrdersFeedStore } from '@/stores/orders-feed.store';
-import { getStatsSummary } from '@/api/orders';
+import { getStatsSummary, listRecentOrders } from '@/api/orders';
 
 export function useOrders() {
   const queryClient = useQueryClient();
@@ -15,7 +15,26 @@ export function useOrders() {
     [ordersRecord],
   );
   const upsert = useOrdersFeedStore((s) => s.upsert);
+  const bulkUpsert = useOrdersFeedStore((s) => s.bulkUpsert);
   const fetchAndUpsert = useOrdersFeedStore((s) => s.fetchAndUpsert);
+
+  // Bootstrap — fetch initial des commandes récentes. Le cache TanStack
+  // sera invalidé par useAdminFeed à chaque event WS pertinent, donc la
+  // liste reste à jour sans polling agressif.
+  const listQuery = useQuery({
+    queryKey: ['orders', 'list'],
+    queryFn: () => listRecentOrders({ page: 0, size: 100 }),
+    staleTime: 30_000,
+  });
+
+  // Quand la query résout, on hydrate le store Zustand local (source de
+  // vérité pour le Kanban et la table). On garde Zustand comme cache
+  // local car les events WS y poussent en direct.
+  useEffect(() => {
+    if (listQuery.data && listQuery.data.length > 0) {
+      bulkUpsert(listQuery.data);
+    }
+  }, [listQuery.data, bulkUpsert]);
 
   const statsQuery = useQuery({
     queryKey: ['orders', 'stats-summary'],
@@ -26,12 +45,18 @@ export function useOrders() {
     void queryClient.invalidateQueries({ queryKey: ['orders', 'stats-summary'] });
   }, [queryClient]);
 
+  const refreshList = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] });
+  }, [queryClient]);
+
   return {
     orders,
     upsert,
     fetchAndUpsert,
     stats: statsQuery.data,
     statsLoading: statsQuery.isLoading,
+    listLoading: listQuery.isLoading,
     refreshStats,
+    refreshList,
   };
 }

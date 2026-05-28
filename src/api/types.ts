@@ -112,6 +112,17 @@ export interface PaymentValidatedEvent {
   validatedAt: string;
 }
 
+/** Émis quand une nouvelle commande est créée (mobile / staff). */
+export interface OrderCreatedEvent {
+  orderId: string;
+  customerEmail: string;
+  status: OrderStatus;
+  orderType: OrderType;
+  totalCents: number;
+  currency: string;
+  createdAt: string;
+}
+
 // ============ AUTH (userEmail = identifiant canonique front) ============
 export interface AuthResponse {
   accessToken: string;
@@ -164,6 +175,19 @@ export interface LoginRequest {
 
 export interface RefreshRequest {
   refreshToken: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+}
+
+export interface GoogleLoginRequest {
+  idToken: string;
 }
 
 // ============ DASHBOARD ============

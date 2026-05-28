@@ -32,6 +32,7 @@ le Readme côté backend Spring Boot microservices.
 18. [CI/CD](#cicd)
 19. [Conventions de commit](#conventions-de-commit)
 20. [Troubleshooting](#troubleshooting)
+21. [Documentation complémentaire](#documentation-complémentaire)
 
 ---
 
@@ -92,20 +93,100 @@ filtre et adapte les réponses pour le web.
    └──────────┬──────────────┘
               │  Feign sync  +  RabbitMQ events
               ▼
-   ┌─────────────────────────────────────────────────┐
-   │  Microservices : auth · catalog · order ·       │
-   │  stock · expense · notification · flags · audit │
-   └─────────────────────────────────────────────────┘
+   ┌────────────────────────────────────────────────────────┐
+   │  Microservices :                                       │
+   │  identity (auth + Google + reset password)             │
+   │  catalog · order · stock · expense · flags · audit     │
+   │  notification (email reset password, push, in-app)     │
+   └────────────────────────────────────────────────────────┘
+
+   Flow async (forgot password) :
+   identity-service ──[event auth.password-reset-requested]──▶ RabbitMQ
+                                                                 │
+                                            notification-service ◀┘
+                                            envoie l'email avec lien
+                                            <FRONTEND_RESET_URL>?token=…
 ```
 
 ### Flux d'authentification
 
-1. `POST /auth/login` → BFF retourne `{ accessToken, refreshToken, user }`
+L'`identity-service` expose **3 modes de connexion** + un cycle de vie
+token complet :
+
+#### 1. Login classique (email / password)
+
+1. `POST /api/v1/auth/login` → `{ accessToken, refreshToken, user }`
 2. Tokens stockés dans `localStorage` (clés `hub_at` / `hub_rt`)
 3. Intercepteur axios (`src/api/client.ts`) injecte `Authorization: Bearer …`
-4. Sur **401**, intercepteur tente `POST /auth/refresh` automatiquement,
-   rejoue la requête, ou redirige vers `/login` si refresh échoue
+4. Sur **401**, intercepteur tente `POST /api/v1/auth/refresh` automatiquement,
+   rejoue la requête, ou redirige vers `/login` si le refresh échoue
 5. La connexion **WebSocket** transmet le JWT au handshake
+6. `POST /api/v1/auth/logout` à la déconnexion (révoque le refresh token, idempotent)
+
+#### 2. Login Google (OpenID Connect)
+
+```
+Front (Google Identity Services)
+   │  obtient un ID Token JWT signé par Google
+   ▼
+POST /api/v1/auth/google { idToken }
+   │  identity-service vérifie : signature, iss, aud, exp
+   │  si email_verified=true ET user existe → lie le google_sub
+   │  sinon → crée un nouveau user (authProvider=GOOGLE, password=null)
+   ▼
+AuthResponse (même format que /login)
+```
+
+- Côté front : intégrer **Google Identity Services** (`accounts.google.com/gsi/client`)
+  et appeler `loginWithGoogle(idToken)` du module `src/api/auth.ts`
+- Variable d'env requise : `VITE_GOOGLE_CLIENT_ID` (mêmes valeurs que côté
+  back, format `xxx.apps.googleusercontent.com`)
+- Le bouton "Continuer avec Google" vit dans `LoginPage`
+- ⚠ Si `GOOGLE_CLIENT_ID` côté back est vide, l'endpoint renvoie 503 →
+  désactiver le bouton ou afficher un message clair
+
+#### 3. Forgot / Reset password
+
+```
+[Étape 1 — demande de reset]
+LoginPage → "Mot de passe oublié ?"
+  │
+  ▼
+POST /api/v1/auth/forgot-password { email }
+  → 204 systématique (anti-énumération de comptes)
+  → identity-service publie l'event RabbitMQ : auth.password-reset-requested
+  → notification-service consomme et envoie le mail (Mailpit/Mailgun)
+  → contenu du mail : lien vers FRONTEND_RESET_URL?token=<uuid>
+
+[Étape 2 — application du nouveau password]
+Utilisateur clique sur le lien → ouvre /reset-password?token=…
+  │
+  ▼
+ResetPasswordPage parse le query param → appelle :
+POST /api/v1/auth/reset-password { token, newPassword }
+  → 204 si OK : password mis à jour, TOUTES les sessions révoquées
+  → 400 si token expiré / déjà utilisé / invalide
+```
+
+**À retenir côté front** :
+
+- `FRONTEND_RESET_URL` (back) doit pointer vers `<host>/reset-password`
+- TTL du token : 15 min par défaut (configurable côté back)
+- One-shot : le token est invalidé après usage (`used_at`)
+- Les users `GOOGLE` purs (sans password local) ne reçoivent pas de mail
+  → réponse 204 silencieuse, pas d'erreur affichée à l'utilisateur
+
+### Endpoints `identity-service` côté front
+
+| Endpoint | Module front | Fonction |
+|---|---|---|
+| `POST /api/v1/auth/login` | `src/api/auth.ts` | `login(email, password)` |
+| `POST /api/v1/auth/refresh` | `src/api/auth.ts` | `refreshTokens()` (intercepteur axios) |
+| `POST /api/v1/auth/logout` | `src/api/auth.ts` | `logout()` |
+| `POST /api/v1/auth/forgot-password` | `src/api/auth.ts` | `requestPasswordReset(email)` |
+| `POST /api/v1/auth/reset-password` | `src/api/auth.ts` | `resetPassword(token, newPassword)` |
+| `POST /api/v1/auth/google` | `src/api/auth.ts` | `loginWithGoogle(idToken)` |
+| `GET  /api/v1/users/me` | `src/api/auth.ts` | `getMe()` |
 
 ### Découpage `src/api/`
 
@@ -198,7 +279,9 @@ redirige vers `/access-denied` si le rôle n'est pas autorisé.
 
 | Route | Composant | Rôles | Description |
 |---|---|---|---|
-| `/login` | `LoginPage` | public | Connexion email/mot de passe, feedback erreur visuel |
+| `/login` | `LoginPage` | public | Connexion email/password + bouton **"Continuer avec Google"** + lien **"Mot de passe oublié ?"** + feedback erreur visuel |
+| `/forgot-password` | `ForgotPasswordPage` | public | Formulaire email → `POST /auth/forgot-password`. Affiche une confirmation neutre (204 systématique côté back, anti-énumération) |
+| `/reset-password` | `ResetPasswordPage` | public | Page atterrissage du lien email. Parse `?token=…`, formulaire nouveau password + confirmation → `POST /auth/reset-password`. Toutes les sessions actives sont révoquées après succès |
 | `/dashboard` | `DashboardPage` | ADMIN, SUPER_ADMIN | 4 KPI (CA jour/mois, panier moyen, marge), revenue chart 30j, top items, donut statuts, widget dépenses, santé stocks |
 | `/orders` | `OrdersPage` | tous | Toggle **Liste** ↔ **Cuisine** (Kanban 3 colonnes PAID/PREPARING/READY drag & drop), filtres avancés (date, montant, tri), recherche par **N° séquentiel** (`N°0042`) ou UUID, drawer timeline détaillée, dialog annulation avec motif |
 | `/menu` | `MenuPage` | tous | CRUD plats avec image, soft delete, dialog suppléments lié au plat |
@@ -367,6 +450,18 @@ Lecture centralisée dans **[`src/config/env.ts`](src/config/env.ts)**  -  ne
 |---|---|
 | `.env.development` | URLs API / WS local (bind sur 8080 par défaut) |
 | `.env.production` | URLs prod (à configurer avant build) |
+
+### Variables disponibles
+
+| Variable | Obligatoire | Description |
+|---|:---:|---|
+| `VITE_API_BASE` | ✔ | URL HTTPS du BFF (ex : `http://localhost:8080` en dev) |
+| `VITE_WS_BASE` | ✔ | URL WebSocket (`ws://` en dev, `wss://` en prod) |
+| `VITE_GOOGLE_CLIENT_ID` | ⚠ | Client ID OAuth Google (`xxx.apps.googleusercontent.com`). Doit être identique à celui configuré côté `identity-service`. Vide ⇒ bouton "Continuer avec Google" désactivé sur la `LoginPage` |
+
+> Pour obtenir le `GOOGLE_CLIENT_ID` : [Google Cloud Console](https://console.cloud.google.com/)
+> → Credentials → OAuth client ID → Web application. Ajouter l'origin
+> `http://localhost:5173` (dev) et l'origin de prod en "Authorized JavaScript origins".
 
 ---
 
@@ -617,3 +712,50 @@ logout explicite.
 Le navigateur garde l'ancien SW. En dev : DevTools → Application →
 Service Workers → "Unregister" + Cmd+Shift+R. En prod : Workbox gère
 `registerType: 'autoUpdate'` mais le client doit recharger la page.
+
+### "Continuer avec Google" → erreur 401 / 503
+
+- **401** : email pas vérifié côté Google **ou** un compte LOCAL existe
+  déjà avec ce même email sans `email_verified=true`. Cas attendu (sécu) —
+  l'utilisateur doit se connecter en email/password puis lier Google plus tard.
+- **503** : `GOOGLE_CLIENT_ID` est vide côté `identity-service`. Vérifier
+  la variable d'env côté back. Côté front, l'absence de
+  `VITE_GOOGLE_CLIENT_ID` doit déjà désactiver le bouton (UX préventive).
+
+### Email de reset password jamais reçu
+
+Vérifier dans l'ordre :
+
+1. Le compte est-il bien `LOCAL` (pas `GOOGLE`) ? Un user Google pur ne
+   reçoit pas de mail (réponse 204 silencieuse côté back).
+2. `notification-service` consomme-t-il bien la queue
+   `notification.password-reset-requested` ? (vérifier les logs)
+3. En dev, ouvrir **Mailpit UI** : <http://localhost:8025>
+4. En prod : vérifier `MAILGUN_DOMAIN` / `MAILGUN_API_KEY` côté notif
+
+### Token de reset expiré / invalide
+
+- TTL : 15 min par défaut. Au-delà → demander un nouveau lien.
+- One-shot : si le token a déjà été utilisé (`used_at` posé), il est
+  invalide même dans le TTL → demander un nouveau lien.
+- Vérifier que le query param `?token=` est bien transmis tel quel
+  (attention au double-decode si reverse proxy entre les deux).
+
+---
+
+## Documentation complémentaire
+
+Tous les documents de référence vivent dans `docs/` (ignorés par Docker) :
+
+| Fichier | Contenu |
+|---|---|
+| [`docs/BACKEND-FOR-FRONTEND-AI.md`](docs/BACKEND-FOR-FRONTEND-AI.md) | Contrat BFF complet : endpoints REST, DTOs, codes d'erreur, WS events |
+| [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md) | Italian Touch DS : palette, typo, composants, tokens HSL |
+| [`docs/ICONS-INVENTORY.md`](docs/ICONS-INVENTORY.md) | Inventaire des 110+ icônes (Lucide + pack PNG custom) avec usage par page |
+| [`docs/PROMPT-DASHBOARD-FRONT.md`](docs/PROMPT-DASHBOARD-FRONT.md) | Prompt de référence pour générer / faire évoluer le back-office |
+| [`docs/MOBILE-DESIGN-SYSTEM.md`](docs/MOBILE-DESIGN-SYSTEM.md) | DS Flutter mobile (CLIENT + COURIER) — pendant du DS web |
+| [`docs/PROMPT-MOBILE-MAQUETTES.md`](docs/PROMPT-MOBILE-MAQUETTES.md) | Prompt pour sessions Claude parallèles générant les maquettes Flutter |
+
+> Ces docs servent de **source de vérité** quand le code et les attentes
+> divergent. Si tu modifies un endpoint BFF, mets à jour
+> `BACKEND-FOR-FRONTEND-AI.md` dans la foulée.

@@ -29,10 +29,8 @@ coverage
 .nyc_output
 
 # --- Docs et fichiers volumineux non utilisés au build ---
+# Tout le dossier docs/ est ignoré → pas besoin de lister chaque fichier
 README.md
-docs/ICONS-INVENTORY.md
-MOBILE-DESIGN-SYSTEM.md
-PROMPT-MOBILE-MAQUETTES.md
 docs
 
 # --- Docker (évite la récursion) ---

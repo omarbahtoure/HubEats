@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { AlertCircle, Eye, EyeOff } from '@/lib/lucide-custom';
@@ -16,7 +16,33 @@ import { errorMessage, t } from '@/i18n';
 import { getDefaultHome } from '@/config/rbac';
 import { BackOfficeAccessDeniedError } from '@/stores/auth.store';
 import { useAuthStore } from '@/stores/auth.store';
+import { useGoogleSignIn } from '@/hooks/useGoogleSignIn';
+import { IS_GOOGLE_LOGIN_ENABLED } from '@/config/env';
 import { cn } from '@/lib/cn';
+
+/** Logo "G" multicolore officiel Google (inline SVG, pas besoin de PNG). */
+function GoogleLogo() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path
+        fill="#FFC107"
+        d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"
+      />
+      <path
+        fill="#FF3D00"
+        d="M6.3 14.7l6.6 4.8c1.8-4.3 6-7.5 11.1-7.5 3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.4 6.3 14.7z"
+      />
+      <path
+        fill="#4CAF50"
+        d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.5 16.2 44 24 44z"
+      />
+      <path
+        fill="#1976D2"
+        d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.2 4.3-4.1 5.7l6.2 5.2c-.4.4 6.6-4.8 6.6-14.9 0-1.3-.1-2.4-.4-3.5z"
+      />
+    </svg>
+  );
+}
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -24,6 +50,49 @@ export function LoginPage() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [shake, setShake] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
+  const googleBtnRef = useRef<HTMLDivElement>(null);
+
+  // Bouton Google : déclenche le login Google quand l'utilisateur consent.
+  useGoogleSignIn(googleBtnRef, async (idToken) => {
+    setAuthError(null);
+    // Log temporaire pour debug — à retirer en prod
+    console.log('[Google login] idToken reçu, longueur:', idToken.length);
+    try {
+      await useAuthStore.getState().loginGoogle(idToken);
+      const user = useAuthStore.getState().user;
+      toast.success('Bienvenue sur HubEats');
+      navigate(getDefaultHome(user!.role), { replace: true });
+    } catch (e) {
+      // === Debug détaillé ===
+      console.error('[Google login] erreur brute :', e);
+      if (isApiError(e)) {
+        console.error('[Google login] API error détaillée :', {
+          status: e.status,
+          code: e.code,
+          message: e.message,
+          path: e.path,
+          details: e.details,
+        });
+      }
+      // === Fin debug ===
+
+      if (e instanceof BackOfficeAccessDeniedError) {
+        await useAuthStore.getState().logout();
+        toast.error(errorMessage('BACKOFFICE_ACCESS_DENIED'));
+        return;
+      }
+      const code = isApiError(e) ? e.code : 'default';
+      const msg = errorMessage(code);
+      // En dev, on affiche aussi le code brut pour qu'on sache ce qui a pété
+      const displayedMsg =
+        import.meta.env.DEV && code !== 'default'
+          ? `${msg} (code: ${code})`
+          : msg;
+      setAuthError(displayedMsg);
+      setShake((s) => s + 1);
+      toast.error(displayedMsg);
+    }
+  });
 
   const {
     register,
@@ -156,7 +225,43 @@ export function LoginPage() {
             <Button type="submit" className="w-full" loading={isSubmitting || isLoading}>
               {t('auth.submit')}
             </Button>
+
+            {/* Lien "Mot de passe oublié ?" */}
+            <div className="text-right">
+              <Link
+                to="/forgot-password"
+                className="text-xs font-medium text-grigio-500 hover:text-verde-dark"
+              >
+                {t('auth.forgotLink')}
+              </Link>
+            </div>
           </form>
+
+          {/* Séparateur + login Google (toujours visible) */}
+          <div className="mt-6">
+            <div className="relative my-4 flex items-center">
+              <span className="h-px flex-1 bg-grigio-200" />
+              <span className="px-3 text-[11px] font-semibold uppercase tracking-wider text-grigio-400">
+                {t('auth.or')}
+              </span>
+              <span className="h-px flex-1 bg-grigio-200" />
+            </div>
+
+            {/* Conteneur Google — si GSI est chargé il remplit ce div avec son
+                bouton officiel ; sinon on garde le fallback maison ci-dessous. */}
+            <div ref={googleBtnRef} className="flex min-h-[44px] justify-center">
+              {!IS_GOOGLE_LOGIN_ENABLED && (
+                <button
+                  type="button"
+                  onClick={() => toast.error(t('auth.googleNotConfigured'))}
+                  className="inline-flex h-11 w-full max-w-[320px] items-center justify-center gap-3 rounded-lg border border-grigio-200 bg-bianco px-4 text-sm font-semibold text-grigio-700 transition-colors hover:bg-grigio-50 active:scale-[0.99]"
+                >
+                  <GoogleLogo />
+                  {t('auth.continueWithGoogle')}
+                </button>
+              )}
+            </div>
+          </div>
         </Card>
       </motion.div>
     </AuthLayout>

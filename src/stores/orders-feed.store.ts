@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { getOrder } from '@/api/orders';
 import type {
+  OrderCreatedEvent,
   OrderResponse,
   OrderStatus,
   OrderStatusChangedEvent,
@@ -20,6 +21,12 @@ interface OrdersFeedState {
   freshOrderTick: number;
 
   upsert: (order: OrderResponse) => void;
+  /**
+   * Hydrate le store avec une liste d'orders (typiquement au bootstrap de
+   * la page Orders). N'incrémente PAS le `freshOrderTick` pour éviter
+   * de jouer le son pour les orders qui existaient déjà.
+   */
+  bulkUpsert: (orders: OrderResponse[]) => void;
   remove: (id: string) => void;
   fetchAndUpsert: (id: string) => Promise<void>;
   patchStatus: (id: string, status: OrderStatus) => void;
@@ -53,6 +60,15 @@ export const useOrdersFeedStore = create<OrdersFeedState>((set, get) => ({
       return next;
     }),
 
+  bulkUpsert: (orders) =>
+    set((s) => {
+      const merged = { ...s.orders };
+      for (const o of orders) {
+        merged[o.id] = o;
+      }
+      return { orders: merged };
+    }),
+
   remove: (id) =>
     set((s) => {
       const { [id]: _, ...rest } = s.orders;
@@ -77,6 +93,15 @@ export const useOrdersFeedStore = create<OrdersFeedState>((set, get) => ({
     }),
 
   handleWsMessage: (type, data) => {
+    if (type === 'order.created' || type === 'order.new') {
+      // Nouvelle commande créée par un client mobile → fetch détails + push
+      const ev = data as Partial<OrderCreatedEvent> & { orderId?: string; id?: string };
+      const orderId = ev.orderId ?? ev.id;
+      if (orderId) {
+        void get().fetchAndUpsert(orderId);
+      }
+      return;
+    }
     if (type === 'order.status-changed') {
       const ev = data as OrderStatusChangedEvent;
       const existing = get().orders[ev.orderId];
