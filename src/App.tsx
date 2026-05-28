@@ -12,6 +12,7 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { OrdersPage } from '@/pages/OrdersPage';
 import { MenuPage } from '@/pages/MenuPage';
 import { UsersPage } from '@/pages/UsersPage';
+import { CouriersPage } from '@/pages/CouriersPage';
 import { FlagsPage } from '@/pages/FlagsPage';
 import { AuditLogPage } from '@/pages/AuditLogPage';
 import { StocksPage } from '@/pages/StocksPage';
@@ -110,6 +111,14 @@ export default function App() {
                 element={
                   <RoleRoute allowed={ROUTE_ACCESS['/users']}>
                     <UsersPage />
+                  </RoleRoute>
+                }
+              />
+              <Route
+                path="couriers"
+                element={
+                  <RoleRoute allowed={ROUTE_ACCESS['/couriers']}>
+                    <CouriersPage />
                   </RoleRoute>
                 }
               />

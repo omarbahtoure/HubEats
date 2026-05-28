@@ -10,6 +10,7 @@
     "stocks": "Inventory",
     "expenses": "Expenses",
     "users": "Users",
+    "couriers": "Couriers",
     "notificationsAdmin": "Notifications",
     "flags": "Feature flags",
     "audit": "Audit",

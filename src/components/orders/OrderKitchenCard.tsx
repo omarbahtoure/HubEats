@@ -131,7 +131,7 @@ export function OrderKitchenCard({
             className="min-w-0 text-left transition-colors hover:text-verde"
           >
             <p className="font-mono text-xs font-semibold text-verde">
-              {formatOrderNumber(order.id)}
+              {formatOrderNumber(order)}
             </p>
             <p className="mt-0.5 truncate text-sm font-semibold text-nero">
               {order.customerEmail}
