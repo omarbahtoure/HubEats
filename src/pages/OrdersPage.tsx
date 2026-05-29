@@ -51,7 +51,7 @@ import { errorMessage, t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useOrdersFeedStore } from '@/stores/orders-feed.store';
-import { formatOrderNumber, parseOrderInput } from '@/lib/order-numbering';
+import { formatOrderNumber, parseOrderInput, findUuidByOrderNumber } from '@/lib/order-numbering';
 
 type OrdersView = 'table' | 'kitchen';
 
@@ -193,15 +193,22 @@ export function OrdersPage() {
       return;
     }
 
-    // Numéro séquentiel jamais vu localement → on ne peut pas résoudre
-    if (parsed.kind === 'number' && !parsed.uuid) {
-      toast.error(
-        `N°${parsed.n} introuvable localement. Charge d'abord cette commande via son UUID complet pour l'enregistrer.`,
-      );
-      return;
+    // Numéro séquentiel : on le résout EN MÉMOIRE sur la liste chargée
+    // (plus de cache localStorage). Absent de la liste courante → on
+    // invite à saisir l'UUID complet (pas d'endpoint back numéro→UUID).
+    let uuid: string;
+    if (parsed.kind === 'number') {
+      const resolved = findUuidByOrderNumber(parsed.n, orders);
+      if (!resolved) {
+        toast.error(
+          `N°${parsed.n} introuvable dans la liste courante. Charge-la via son UUID complet.`,
+        );
+        return;
+      }
+      uuid = resolved;
+    } else {
+      uuid = parsed.uuid;
     }
-
-    const uuid = parsed.kind === 'uuid' ? parsed.uuid : parsed.uuid!;
 
     setLoadingId(true);
     try {

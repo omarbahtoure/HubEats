@@ -172,6 +172,8 @@ export const Homme            = makePngIcon('homme');
 export const More             = makePngIcon('more');
 export const Panier           = makePngIcon('panier');   // à déposer dans /icone_personaliser/
 export const Prete            = makePngIcon('prete');
+export const Courier            = makePngIcon('scooter');
+
 
 // ===========================================================
 // 2) Toutes les autres icônes : ré-export depuis lucide-react

@@ -171,10 +171,14 @@ export function filterOrders(orders: OrderResponse[], filters: OrderFilters): Or
         // Extrait les chiffres de la query pour matcher le N° séquentiel
         // (ex: "N°42", "n42", "#0042", "42" → on cherche "42")
         const numericPart = q.replace(/[^0-9]/g, '');
-        const orderNum = String(getOrderNumber(o));
-        const orderNumPadded = orderNum.padStart(4, '0');
+        // Numéro serveur uniquement (V6) — null si le back ne l'a pas
+        // fourni : dans ce cas pas de match numérique (on n'invente rien).
+        const n = getOrderNumber(o);
+        const orderNum = n == null ? '' : String(n);
+        const orderNumPadded = n == null ? '' : orderNum.padStart(4, '0');
 
         const matchesNumber =
+          n != null &&
           numericPart.length > 0 &&
           (orderNum === numericPart ||
             orderNumPadded === numericPart ||
