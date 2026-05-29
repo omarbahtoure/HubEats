@@ -136,6 +136,19 @@ export function OrdersPage() {
   const canExport = hasPermission(role, 'exportCsv');
   const canTransition = hasPermission(role, 'orderTransitions');
 
+  /**
+   * Statuts livraison à exclure du kanban cuisine.
+   * Dès que le livreur a récupéré la commande, elle quitte la file (le
+   * statut commande reste READY tant que la livraison n'est pas DELIVERED).
+   */
+  const deliveryStatuses = useOrdersFeedStore((s) => s.deliveryStatuses);
+  const kitchenOrders = useMemo(() => {
+    return filtered.filter((o) => {
+      const ds = deliveryStatuses[o.id];
+      return ds !== 'PICKED_UP' && ds !== 'IN_TRANSIT' && ds !== 'DELIVERED';
+    });
+  }, [filtered, deliveryStatuses]);
+
   const hasActiveFilters =
       (filters.status && filters.status !== 'ALL') ||
       (filters.orderType && filters.orderType !== 'ALL') ||
@@ -514,7 +527,7 @@ export function OrdersPage() {
         {/* VUE KITCHEN OU TABLEAU */}
         {view === 'kitchen' ? (
             <KitchenView
-                orders={filtered}
+                orders={kitchenOrders}
                 canTransition={canTransition}
                 onAdvance={(order, target) => statusMutation.mutate({ id: order.id, status: target })}
                 onCancel={canTransition ? (order) => setCancelTarget(order) : undefined}

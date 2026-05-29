@@ -470,13 +470,29 @@ export interface OrderStatusChangedEvent {
 }
 
 export interface DeliveryStatusChangedEvent {
+  /** Identifiant de la livraison (peut être absent sur certains payloads). */
+  deliveryId?: string;
   orderId: string;
   customerEmail?: string;
-  previousStatus?: string;
-  newStatus?: string;
+  previousStatus?: DeliveryStatus | string;
+  /** Nouveau statut livraison. Le back peut utiliser `newStatus`, `deliveryStatus` ou `status` selon les versions. */
+  newStatus?: DeliveryStatus | string;
+  deliveryStatus?: DeliveryStatus | string;
+  status?: DeliveryStatus | string;
   changedBy?: string;
   changedAt?: string;
+  /** Position GPS du livreur au moment du changement (optionnel). */
+  latitude?: number | null;
+  longitude?: number | null;
 }
+
+/** Cycle de vie d'une livraison côté delivery-service. */
+export type DeliveryStatus =
+  | 'DISPATCHED'
+  | 'PICKED_UP'
+  | 'IN_TRANSIT'
+  | 'DELIVERED'
+  | 'CANCELLED';
 
 export interface FeatureFlagChangedEvent {
   name: string;
