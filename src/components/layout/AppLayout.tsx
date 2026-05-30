@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Topbar } from '@/components/layout/Topbar';
+import { ContentMaintenanceGuard } from '@/components/maintenance/ContentMaintenanceGuard';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdminFeed } from '@/hooks/useAdminFeed';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
@@ -73,7 +74,9 @@ export function AppLayout() {
           transition={{ duration: 0.2 }}
         >
           <div className="mx-auto max-w-7xl">
-            <Outlet />
+            <ContentMaintenanceGuard>
+              <Outlet />
+            </ContentMaintenanceGuard>
           </div>
         </motion.main>
       </div>

@@ -70,5 +70,13 @@
   "maintenance": {
     "title": "Maintenance in progress",
     "body": "HubEats is temporarily unavailable. Please try again in a few minutes."
+  },
+  "serviceMaintenance": {
+    "title": "Service under maintenance",
+    "body": "This section is temporarily unavailable while a technical operation is in progress. The other back-office pages remain accessible.",
+    "autoRestore": "The page will restore automatically once maintenance ends, with no reload needed.",
+    "retry": "Retry now",
+    "bypassTitle": "Service under maintenance — technical access",
+    "bypassBody": "The {service} service is in maintenance mode. You are accessing it as SUPER_ADMIN; other users see an unavailability screen."
   }
 }
