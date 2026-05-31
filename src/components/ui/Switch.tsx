@@ -5,7 +5,7 @@ interface SwitchProps {
   onChange: (next: boolean) => void;
   disabled?: boolean;
   loading?: boolean;
-  /** Pour l'accessibilité — wrappe le switch dans un label si besoin. */
+  /** Pour l'accessibilité ,  wrappe le switch dans un label si besoin. */
   ariaLabel?: string;
   size?: 'sm' | 'md';
 }

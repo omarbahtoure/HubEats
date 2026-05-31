@@ -17,7 +17,7 @@ import type { I18nKey } from '@/i18n';
  *  - SUPER_ADMIN     → contenu accessible, précédé d'un bandeau d'avertissement
  *
  * Réactif en temps réel : `useFlag` lit le store flags alimenté par le WS
- * feature-flags, donc le contenu se rétablit dès que le flag retombe — sans
+ * feature-flags, donc le contenu se rétablit dès que le flag retombe ,  sans
  * rechargement.
  */
 export function ContentMaintenanceGuard({ children }: { children: React.ReactNode }) {

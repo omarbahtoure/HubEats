@@ -12,7 +12,7 @@ import { GOOGLE_CLIENT_ID, IS_GOOGLE_LOGIN_ENABLED } from '@/config/env';
  *   return <div ref={ref} />;
  *
  * Si `VITE_GOOGLE_CLIENT_ID` est vide, le hook est un no-op (le composant
- * appelant doit en plus masquer le bouton — voir `IS_GOOGLE_LOGIN_ENABLED`).
+ * appelant doit en plus masquer le bouton ,  voir `IS_GOOGLE_LOGIN_ENABLED`).
  */
 const GSI_SCRIPT_ID = 'google-identity-services-script';
 const GSI_SRC = 'https://accounts.google.com/gsi/client';

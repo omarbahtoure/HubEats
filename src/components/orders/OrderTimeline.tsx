@@ -105,7 +105,7 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
         );
       })}
 
-      {/* Étape spéciale PENDING_PAYMENT — affichée seulement si on y est passé */}
+      {/* Étape spéciale PENDING_PAYMENT ,  affichée seulement si on y est passé */}
       {isPending && (
         <li className="relative">
           <span

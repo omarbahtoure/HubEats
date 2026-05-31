@@ -44,7 +44,7 @@ export function renderAuditChange(entry: AuditLogResponse): ReactNode {
           <Chip tone="danger" icon={MinusCircle}>Désactivé</Chip>
         );
       }
-      // Sinon : métadonnées (description, etc.) — affiche un récap court
+      // Sinon : métadonnées (description, etc.) ,  affiche un récap court
       return <Chip tone="info">Métadonnées modifiées</Chip>;
     }
 
@@ -100,7 +100,7 @@ export function renderAuditChange(entry: AuditLogResponse): ReactNode {
       return <Chip tone="success" icon={ShieldCheck}>Service rétabli</Chip>;
 
     default:
-      return <span className="text-xs text-grigio-400">—</span>;
+      return <span className="text-xs text-grigio-400">, </span>;
   }
 }
 
@@ -134,7 +134,7 @@ function Chip({
 
 /** Pretty-print JSON pour l'affichage détaillé en dialog. */
 export function prettyJson(value: Record<string, unknown> | null | undefined): string {
-  if (!value) return '—';
+  if (!value) return ', ';
   try {
     return JSON.stringify(value, null, 2);
   } catch {

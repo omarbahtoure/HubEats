@@ -18,7 +18,7 @@ interface AlertDialogProps {
 }
 
 /**
- * AlertDialog — modal de confirmation alignée sur le design system Italian Touch.
+ * AlertDialog ,  modal de confirmation alignée sur le design system Italian Touch.
  * Remplace `window.confirm()` qui n'est pas accessible ni stylé.
  */
 export function AlertDialog({

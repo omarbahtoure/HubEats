@@ -14,7 +14,7 @@ export const forgotPasswordSchema = z.object({
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 
 /**
- * Reset password — règle backend : min 8 caractères.
+ * Reset password ,  règle backend : min 8 caractères.
  * On ajoute le confirm + un .refine pour la correspondance.
  */
 export const resetPasswordSchema = z

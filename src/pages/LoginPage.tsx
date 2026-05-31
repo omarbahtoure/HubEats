@@ -55,7 +55,7 @@ export function LoginPage() {
   // Bouton Google : déclenche le login Google quand l'utilisateur consent.
   useGoogleSignIn(googleBtnRef, async (idToken) => {
     setAuthError(null);
-    // Log temporaire pour debug — à retirer en prod
+    // Log temporaire pour debug ,  à retirer en prod
     console.log('[Google login] idToken reçu, longueur:', idToken.length);
     try {
       await useAuthStore.getState().loginGoogle(idToken);
@@ -247,7 +247,7 @@ export function LoginPage() {
               <span className="h-px flex-1 bg-grigio-200" />
             </div>
 
-            {/* Conteneur Google — si GSI est chargé il remplit ce div avec son
+            {/* Conteneur Google ,  si GSI est chargé il remplit ce div avec son
                 bouton officiel ; sinon on garde le fallback maison ci-dessous. */}
             <div ref={googleBtnRef} className="flex min-h-[44px] justify-center">
               {!IS_GOOGLE_LOGIN_ENABLED && (

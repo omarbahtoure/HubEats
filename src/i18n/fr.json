@@ -130,7 +130,7 @@
     "total": "livreur(s)",
     "loading": "Chargement des livreurs…",
     "loadMore": "Charger plus",
-    "phoneNone": "—"
+    "phoneNone": ", "
   },
   "orders": {
     "title": "Commandes",
@@ -354,7 +354,7 @@
     "body": "Cette section est temporairement indisponible le temps d'une opération technique. Les autres pages du back-office restent accessibles.",
     "autoRestore": "La page se rétablira automatiquement dès la fin de la maintenance, sans rechargement.",
     "retry": "Réessayer maintenant",
-    "bypassTitle": "Service en maintenance — accès technique",
+    "bypassTitle": "Service en maintenance ,  accès technique",
     "bypassBody": "Le service {service} est en mode maintenance. Vous y accédez en tant que SUPER_ADMIN ; les autres utilisateurs voient un écran d'indisponibilité."
   },
   "profile": {
@@ -566,8 +566,8 @@
     "detailTitle": "Détail de l'entrée d'audit",
     "before": "Avant",
     "after": "Après",
-    "noOldValue": "—",
-    "noNewValue": "—",
+    "noOldValue": ", ",
+    "noNewValue": ", ",
     "page": "Page",
     "of": "sur",
     "total": "entrées",

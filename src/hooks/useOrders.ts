@@ -18,7 +18,7 @@ export function useOrders() {
   const bulkUpsert = useOrdersFeedStore((s) => s.bulkUpsert);
   const fetchAndUpsert = useOrdersFeedStore((s) => s.fetchAndUpsert);
 
-  // Bootstrap — fetch initial des commandes récentes. Le cache TanStack
+  // Bootstrap ,  fetch initial des commandes récentes. Le cache TanStack
   // sera invalidé par useAdminFeed à chaque event WS pertinent, donc la
   // liste reste à jour sans polling agressif.
   const listQuery = useQuery({

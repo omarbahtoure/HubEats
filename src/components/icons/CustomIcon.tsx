@@ -32,9 +32,9 @@ export interface CustomIconProps {
   title?: string;
   'aria-label'?: string;
   'aria-hidden'?: boolean | 'true' | 'false';
-  /** Accepté pour compat Lucide — ignoré côté PNG. */
+  /** Accepté pour compat Lucide ,  ignoré côté PNG. */
   strokeWidth?: number | string;
-  /** Accepté pour compat Lucide — ignoré côté PNG. */
+  /** Accepté pour compat Lucide ,  ignoré côté PNG. */
   color?: string;
   onClick?: React.MouseEventHandler<HTMLElement>;
 }

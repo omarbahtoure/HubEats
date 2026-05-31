@@ -19,7 +19,7 @@ export function SupplementsCountBadge({
   const query = useQuery({
     queryKey: ['supplements', 'count', itemId],
     queryFn: () => listSupplementsForItem(itemId),
-    staleTime: 60_000, // 1 min — pas critique d'être 100% synchro
+    staleTime: 60_000, // 1 min ,  pas critique d'être 100% synchro
   });
 
   if (query.isLoading) {

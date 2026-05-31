@@ -2,12 +2,12 @@
  * Numérotation lisible des commandes.
  *
  * Source UNIQUE de vérité : `orderNumber` fourni par le back (champ V6
- * ordering, séquence serveur `order_number_seq`) — partagé avec les apps
+ * ordering, séquence serveur `order_number_seq`) ,  partagé avec les apps
  * mobiles, donc le `N°0042` affiché ici est exactement celui que voit le
  * client / le livreur / le back-office.
  *
  * ⚠️ Aucun compteur local : si le back ne fournit pas (encore) le numéro
- * on affiche `N°—` plutôt que d'en inventer un. Plus de `localStorage`.
+ * on affiche `N°, ` plutôt que d'en inventer un. Plus de `localStorage`.
  */
 
 const PADDING = 4;
@@ -24,16 +24,16 @@ export function getOrderNumber(order: OrderNumberInput): number | null {
     : null;
 }
 
-/** Format affichable : `N°0042`, ou `N°—` si le numéro serveur est absent. */
+/** Format affichable : `N°0042`, ou `N°, ` si le numéro serveur est absent. */
 export function formatOrderNumber(order: OrderNumberInput): string {
   const n = getOrderNumber(order);
-  return n == null ? 'N°—' : `N°${String(n).padStart(PADDING, '0')}`;
+  return n == null ? 'N°, ' : `N°${String(n).padStart(PADDING, '0')}`;
 }
 
 /**
  * Résolution inverse `N° → UUID`, faite EN MÉMOIRE sur la liste déjà
  * chargée (plus de cache `localStorage`). Renvoie `null` si la commande
- * n'est pas dans la liste courante — l'appelant invite alors à saisir
+ * n'est pas dans la liste courante ,  l'appelant invite alors à saisir
  * l'UUID complet (le back n'expose pas d'endpoint `numéro → UUID`).
  */
 export function findUuidByOrderNumber(

@@ -12,7 +12,7 @@ interface ExpensesByCategoryChartProps {
   currency?: string;
 }
 
-/** Palette par catégorie — alignée DS. */
+/** Palette par catégorie ,  alignée DS. */
 const CATEGORY_COLOR: Record<ExpenseCategory, string> = {
   SUPPLIES: '#009246',
   UTILITIES: '#3B82F6',

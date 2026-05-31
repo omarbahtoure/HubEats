@@ -26,7 +26,7 @@ const ICONS = {
   orders: Categorie,     // /icone_personaliser/categorie.png  (à déposer)
   menu: Utensils,
   stocks: Package,       // /icone_personaliser/Package.png   (boîtes 3D)
-  expenses: Depenses,    // /icone_personaliser/depenses.png  (pièces + ↓ rouge — à déposer)
+  expenses: Depenses,    // /icone_personaliser/depenses.png  (pièces + ↓ rouge ,  à déposer)
   users: Users,
   couriers: Delivry,
   notificationsAdmin: Megaphone,
@@ -52,7 +52,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) {
               collapsed ? 'w-[80px]' : 'w-64',
           )}
       >
-        {/* Zone Logo — Hauteur fixe, sans distorsion */}
+        {/* Zone Logo ,  Hauteur fixe, sans distorsion */}
         <div className="flex h-16 items-center justify-center border-b border-grigio-100 px-4">
           <img
               src="/hubEats.svg"
@@ -107,7 +107,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) {
                         />
                     )}
 
-                    {/* 3. Icône PNG native — XL pour être bien lisible, pas de teinte (couleurs d'origine) */}
+                    {/* 3. Icône PNG native ,  XL pour être bien lisible, pas de teinte (couleurs d'origine) */}
                     <Icon
                         className={cn(
                             'shrink-0 transition-transform duration-200 ease-out',

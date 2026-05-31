@@ -1,5 +1,5 @@
 /**
- * Sons synthétisés via Web Audio API — zéro fichier MP3 externe.
+ * Sons synthétisés via Web Audio API ,  zéro fichier MP3 externe.
  * 5 profils sélectionnables par l'admin. Persistance via localStorage.
  *
  * L'AudioContext est créé après le premier geste utilisateur (politique navigateur).
@@ -149,7 +149,7 @@ export function playSound(profile: SoundProfile = 'chime'): void {
   fn();
 }
 
-/** Alias historique — joue le profil actuellement choisi par l'utilisateur. */
+/** Alias historique ,  joue le profil actuellement choisi par l'utilisateur. */
 export function playOrderChime(profile: SoundProfile = 'chime'): void {
   playSound(profile);
 }

@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { cn } from '@/lib/cn';
 
 /**
- * Card sobre — border + ombre quasi-nulle (~0,03 alpha).
+ * Card sobre ,  border + ombre quasi-nulle (~0,03 alpha).
  * Le bg `bg-bianco` et `border-grigio-200` sont overridés globalement
  * dans `globals.css` pour basculer light/dark automatiquement.
  */

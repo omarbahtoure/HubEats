@@ -42,7 +42,7 @@ interface OrdersFeedState {
    * livreur récupère la commande.
    */
   deliveryStatuses: Record<string, DeliveryStatus>;
-  /** IDs des commandes nouvellement entrées — utilisé pour l'effet glow + bip. */
+  /** IDs des commandes nouvellement entrées ,  utilisé pour l'effet glow + bip. */
   highlightedIds: string[];
   /** Compteur monotone : incrémenté chaque fois qu'une commande "fraîche" arrive. Utilisé pour déclencher le son. */
   freshOrderTick: number;
@@ -158,7 +158,7 @@ export const useOrdersFeedStore = create<OrdersFeedState>((set, get) => ({
     if (type === 'delivery.status-changed') {
       // Le back n'avance le statut commande qu'au DELIVERED final. Les étapes
       // intermédiaires (PICKED_UP, IN_TRANSIT) ne touchent QUE le statut
-      // livraison — on les mémorise ici pour que la file kanban puisse les
+      // livraison ,  on les mémorise ici pour que la file kanban puisse les
       // exclure dès le pickup.
       const ev = data as DeliveryStatusChangedEvent;
       if (!ev?.orderId) return;
@@ -203,7 +203,7 @@ export const useOrdersFeedStore = create<OrdersFeedState>((set, get) => ({
       orderType: Math.random() > 0.5 ? 'DELIVERY' : 'TAKEAWAY',
       totalCents: 12500 + Math.round(Math.random() * 20000),
       currency: 'MAD',
-      deliveryAddress: 'Démo — 12 Rue Mohammed V, Casablanca',
+      deliveryAddress: 'Démo ,  12 Rue Mohammed V, Casablanca',
       deliveryAddressLat: null,
       deliveryAddressLng: null,
       lines: [

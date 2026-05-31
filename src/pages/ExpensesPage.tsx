@@ -211,28 +211,28 @@ export function ExpensesPage() {
           <KpiCard
               icon={CreditCard}
               label={t('expenses.kpiToday')}
-              value={summary ? formatPrice(summary.todayCents, currency) : '—'}
+              value={summary ? formatPrice(summary.todayCents, currency) : ', '}
               loading={summaryQuery.isLoading}
               tone="verde"
           />
           <KpiCard
               icon={BarChart3}
               label={t('expenses.kpiMonth')}
-              value={summary ? formatPrice(summary.monthCents, currency) : '—'}
+              value={summary ? formatPrice(summary.monthCents, currency) : ', '}
               loading={summaryQuery.isLoading}
               tone="info"
           />
           <KpiCard
               icon={LineChart}
               label={t('expenses.kpiYear')}
-              value={summary ? formatPrice(summary.yearCents, currency) : '—'}
+              value={summary ? formatPrice(summary.yearCents, currency) : ', '}
               loading={summaryQuery.isLoading}
               tone="purple"
           />
           <KpiCard
               icon={Landmark}
               label={t('expenses.kpiTotal')}
-              value={summary ? formatPrice(summary.totalCents, currency) : '—'}
+              value={summary ? formatPrice(summary.totalCents, currency) : ', '}
               loading={summaryQuery.isLoading}
               tone="nero"
           />
@@ -380,8 +380,8 @@ export function ExpensesPage() {
                         <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-nero">
                           {formatPrice(expense.amountCents, expense.currency || 'MAD')}
                         </td>
-                        <td className="px-4 py-3 text-grigio-600">{expense.supplier ?? '—'}</td>
-                        <td className="px-4 py-3 font-mono text-xs text-grigio-500">{expense.invoiceRef ?? '—'}</td>
+                        <td className="px-4 py-3 text-grigio-600">{expense.supplier ?? ', '}</td>
+                        <td className="px-4 py-3 font-mono text-xs text-grigio-500">{expense.invoiceRef ?? ', '}</td>
                         <td className="px-4 py-3 text-xs text-grigio-500">{expense.paidBy}</td>
                         <td className="px-2 py-3">
                           <div className="flex items-center justify-end gap-1">
