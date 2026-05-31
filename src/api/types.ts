@@ -11,6 +11,17 @@ export type OrderStatus =
 
 export type OrderType = 'DELIVERY' | 'TAKEAWAY';
 
+/**
+ * V7 : mode de paiement choisi par le client.
+ * - ONLINE : carte (CMI/Visa), encaissé via payment-service.
+ * - CASH   : à percevoir à la livraison / au retrait par le coursier/staff.
+ *
+ * Côté cuisine, une commande CASH arrive directement en PAID (cf. backend
+ * OrderService.markCashOrderAsPaid) — d'où l'importance du badge UI pour
+ * signaler "argent à encaisser" et éviter tout trou comptable.
+ */
+export type PaymentMethod = 'CASH' | 'ONLINE';
+
 export type MenuCategory = 'SALADES' | 'PATES' | 'PIZZAS' | 'DESSERTS' | 'BOISSONS';
 
 // ============ MENU ============
@@ -80,6 +91,13 @@ export interface OrderResponse {
   customerEmail: string;
   status: OrderStatus;
   orderType: OrderType;
+  /**
+   * V7 : mode de paiement (CASH / ONLINE). Optionnel pour rester compat
+   * avec les commandes pré-V7 — le back garantit la valeur sur les
+   * nouvelles, mais on garde un `?` pour l'historique migré (DEFAULT
+   * 'ONLINE' au niveau Postgres).
+   */
+  paymentMethod?: PaymentMethod;
   totalCents: number;
   currency: string;
   deliveryAddress: string | null;
