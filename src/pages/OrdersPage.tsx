@@ -249,7 +249,7 @@ export function OrdersPage() {
     }
   };
 
-  const allowedNext = selected ? getAllowedNextStatuses(selected.status) : [];
+  const allowedNext = selected ? getAllowedNextStatuses(selected.status, selected.orderType) : [];
 
   // Options pour nos Select personnalisés
   const statusOptions = useMemo(() => ALL_STATUSES.map(s => ({

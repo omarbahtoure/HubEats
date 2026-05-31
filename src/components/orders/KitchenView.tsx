@@ -26,7 +26,7 @@ interface ColumnDef {
     | 'orders.kitchenPreparingDesc'
     | 'orders.kitchenReadyDesc';
   Icon: typeof ChefHat;
-  next: Extract<OrderStatus, 'PREPARING' | 'READY'> | null;
+  next: Extract<OrderStatus, 'PREPARING' | 'READY' | 'DELIVERED'> | null;
   accent: string;
   iconBg: string;
   dropAccent: string;
@@ -86,7 +86,7 @@ export function KitchenView({
   const canDrop = (col: ColumnDef): boolean => {
     if (!canTransition || !draggedOrder || !col.next) return false;
     if (draggedOrder.status === col.status) return false;
-    return getAllowedNextStatuses(draggedOrder.status).includes(col.next);
+    return getAllowedNextStatuses(draggedOrder.status, draggedOrder.orderType).includes(col.next);
   };
 
   const handleDragOver = (e: DragEvent<HTMLElement>, col: ColumnDef) => {
@@ -112,7 +112,7 @@ export function KitchenView({
     const order = orders.find((o) => o.id === id);
     if (!order) return;
     if (order.status === col.status) return;
-    if (!getAllowedNextStatuses(order.status).includes(col.next)) return;
+    if (!getAllowedNextStatuses(order.status, order.orderType).includes(col.next)) return;
     onAdvance(order, col.next);
   };
 
@@ -158,11 +158,22 @@ export function KitchenView({
                       : t('orders.kitchenEmptyCol')}
                   </p>
                 ) : (
-                  items.map((order) => (
+                  items.map((order) => {
+                    // V7 : pour les TAKEAWAY en READY, on offre un bouton
+                    // "Récupérée par le client" (READY → DELIVERED) pour
+                    // sortir la carte de la queue cuisine. Pour DELIVERY,
+                    // READY reste terminal en cuisine (le coursier prend
+                    // le relais via delivery-service).
+                    const perOrderNext =
+                      col.next ??
+                      (col.status === 'READY' && order.orderType === 'TAKEAWAY'
+                        ? 'DELIVERED' as const
+                        : null);
+                    return (
                     <OrderKitchenCard
                       key={order.id}
                       order={order}
-                      nextStatus={col.next}
+                      nextStatus={perOrderNext}
                       draggable={canTransition && !!col.next}
                       beingDragged={draggedOrder?.id === order.id}
                       onAdvance={onAdvance}
@@ -176,7 +187,8 @@ export function KitchenView({
                       advancing={advancingId === order.id}
                       cancelling={cancellingId === order.id}
                     />
-                  ))
+                    );
+                  })
                 )}
               </AnimatePresence>
             </div>
