@@ -11,8 +11,13 @@ import type { OrderResponse, OrderStatus } from '@/api/types';
 
 interface OrderKitchenCardProps {
   order: OrderResponse;
-  /** Status cible si l'utilisateur valide la transition (PAID→PREPARING ou PREPARING→READY). */
-  nextStatus: Extract<OrderStatus, 'PREPARING' | 'READY'> | null;
+  /**
+   * Status cible si l'utilisateur valide la transition.
+   * Cas standards : PAID→PREPARING, PREPARING→READY.
+   * V7 : pour les TAKEAWAY READY, on autorise aussi DELIVERED
+   * (bouton "Récupérée" pour clôturer manuellement et libérer la queue).
+   */
+  nextStatus: Extract<OrderStatus, 'PREPARING' | 'READY' | 'DELIVERED'> | null;
   /** Délai (minutes) au-delà duquel on affiche un warning visuel. */
   slaMinutes?: number;
   /** True quand la carte est draggable (rôle qui peut transitionner). */
@@ -71,7 +76,9 @@ export function OrderKitchenCard({
       ? t('orders.kitchenStart')
       : nextStatus === 'READY'
         ? t('orders.kitchenMarkReady')
-        : null;
+        : nextStatus === 'DELIVERED'
+          ? 'Récupérée par le client'
+          : null;
 
   const handleDragStart = (e: DragEvent<HTMLElement>) => {
     if (!draggable) return;
