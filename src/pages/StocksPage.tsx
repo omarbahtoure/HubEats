@@ -364,9 +364,9 @@ export function StocksPage() {
                           {stock.minThreshold} {unitLabel(stock.unit)}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-grigio-700 tabular-nums">
-                          {stock.unitCostCents != null ? formatPrice(stock.unitCostCents, stock.currency ?? 'MAD') : '—'}
+                          {stock.unitCostCents != null ? formatPrice(stock.unitCostCents, stock.currency ?? 'MAD') : ', '}
                         </td>
-                        <td className="px-4 py-3 text-grigio-600">{stock.supplier ?? '—'}</td>
+                        <td className="px-4 py-3 text-grigio-600">{stock.supplier ?? ', '}</td>
                         <td className="px-4 py-3">
                           {stock.lowStock ? (
                               <span className="inline-flex items-center gap-1 rounded-md bg-warning text-bianco px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide shadow-sm">

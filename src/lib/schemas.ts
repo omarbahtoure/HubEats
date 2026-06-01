@@ -7,6 +7,31 @@ export const loginSchema = z.object({
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().email('E-mail invalide'),
+});
+
+export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
+
+/**
+ * Reset password ,  règle backend : min 8 caractères.
+ * On ajoute le confirm + un .refine pour la correspondance.
+ */
+export const resetPasswordSchema = z
+  .object({
+    newPassword: z
+      .string()
+      .min(8, 'Au moins 8 caractères')
+      .max(128, 'Trop long (max 128 caractères)'),
+    confirmPassword: z.string().min(1, 'Confirmation requise'),
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Les mots de passe ne correspondent pas',
+  });
+
+export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
+
 export const menuItemSchema = z.object({
   name: z.string().min(2, 'Min 2 caractères').max(200),
   description: z.string().max(1000).optional().nullable(),

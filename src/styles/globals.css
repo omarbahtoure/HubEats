@@ -3,12 +3,12 @@
 @tailwind utilities;
 
 /* ==============================================================
-   THÈME HUBEATS — Light = blanc / Dark = noir
+   THÈME HUBEATS ,  Light = blanc / Dark = noir
    Règle d'or :
     - LIGHT : surfaces blanches (#FFFFFF / #FAFAFA), textes nero
     - DARK  : surfaces noires (#0F0F0F / #161616), textes bianco
     - Les ÉLÉMENTS (verde, rosso, warning, info, purple) restent
-      contrastés sur les deux modes — c'est ce qui donne l'identité
+      contrastés sur les deux modes ,  c'est ce qui donne l'identité
     - Ombres : quasi nulles (0,03 à 0,05 alpha). Pas de relief lourd.
    ============================================================== */
 
@@ -176,13 +176,13 @@ html.dark .shadow-2xl {
 }
 
 /* ===== SHADOWS COLORÉES (verde / rosso) =====
-   Restent visibles mais discrètes — pour les CTA primary/destructive */
+   Restent visibles mais discrètes ,  pour les CTA primary/destructive */
 html .shadow-verde   { box-shadow: 0 2px 6px 0 rgb(0 146 70 / 0.15); }
 html .shadow-rosso   { box-shadow: 0 2px 6px 0 rgb(206 43 55 / 0.15); }
 html .hover\:shadow-verde:hover { box-shadow: 0 3px 10px 0 rgb(0 146 70 / 0.22); }
 html .hover\:shadow-rosso:hover { box-shadow: 0 3px 10px 0 rgb(206 43 55 / 0.22); }
 
-/* ===== ÉLÉMENTS SÉMANTIQUES — NE PAS TOUCHER =====
+/* ===== ÉLÉMENTS SÉMANTIQUES ,  NE PAS TOUCHER =====
    `bg-verde`, `bg-rosso`, `bg-warning`, `bg-info`, `bg-purple`
    et leurs `dark:` versions restent identiques. On adapte juste
    les variantes `-light` pour qu'elles ne ressortent pas trop en dark. */

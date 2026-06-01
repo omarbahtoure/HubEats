@@ -11,6 +11,17 @@ export type OrderStatus =
 
 export type OrderType = 'DELIVERY' | 'TAKEAWAY';
 
+/**
+ * V7 : mode de paiement choisi par le client.
+ * - ONLINE : carte (CMI/Visa), encaissé via payment-service.
+ * - CASH   : à percevoir à la livraison / au retrait par le coursier/staff.
+ *
+ * Côté cuisine, une commande CASH arrive directement en PAID (cf. backend
+ * OrderService.markCashOrderAsPaid) — d'où l'importance du badge UI pour
+ * signaler "argent à encaisser" et éviter tout trou comptable.
+ */
+export type PaymentMethod = 'CASH' | 'ONLINE';
+
 export type MenuCategory = 'SALADES' | 'PATES' | 'PIZZAS' | 'DESSERTS' | 'BOISSONS';
 
 // ============ MENU ============
@@ -80,6 +91,13 @@ export interface OrderResponse {
   customerEmail: string;
   status: OrderStatus;
   orderType: OrderType;
+  /**
+   * V7 : mode de paiement (CASH / ONLINE). Optionnel pour rester compat
+   * avec les commandes pré-V7 — le back garantit la valeur sur les
+   * nouvelles, mais on garde un `?` pour l'historique migré (DEFAULT
+   * 'ONLINE' au niveau Postgres).
+   */
+  paymentMethod?: PaymentMethod;
   totalCents: number;
   currency: string;
   deliveryAddress: string | null;
@@ -116,6 +134,17 @@ export interface PaymentValidatedEvent {
   amountCents: number;
   currency: string;
   validatedAt: string;
+}
+
+/** Émis quand une nouvelle commande est créée (mobile / staff). */
+export interface OrderCreatedEvent {
+  orderId: string;
+  customerEmail: string;
+  status: OrderStatus;
+  orderType: OrderType;
+  totalCents: number;
+  currency: string;
+  createdAt: string;
 }
 
 // ============ AUTH (userEmail = identifiant canonique front) ============
@@ -170,6 +199,19 @@ export interface LoginRequest {
 
 export interface RefreshRequest {
   refreshToken: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+}
+
+export interface GoogleLoginRequest {
+  idToken: string;
 }
 
 // ============ DASHBOARD ============
@@ -446,13 +488,29 @@ export interface OrderStatusChangedEvent {
 }
 
 export interface DeliveryStatusChangedEvent {
+  /** Identifiant de la livraison (peut être absent sur certains payloads). */
+  deliveryId?: string;
   orderId: string;
   customerEmail?: string;
-  previousStatus?: string;
-  newStatus?: string;
+  previousStatus?: DeliveryStatus | string;
+  /** Nouveau statut livraison. Le back peut utiliser `newStatus`, `deliveryStatus` ou `status` selon les versions. */
+  newStatus?: DeliveryStatus | string;
+  deliveryStatus?: DeliveryStatus | string;
+  status?: DeliveryStatus | string;
   changedBy?: string;
   changedAt?: string;
+  /** Position GPS du livreur au moment du changement (optionnel). */
+  latitude?: number | null;
+  longitude?: number | null;
 }
+
+/** Cycle de vie d'une livraison côté delivery-service. */
+export type DeliveryStatus =
+  | 'DISPATCHED'
+  | 'PICKED_UP'
+  | 'IN_TRANSIT'
+  | 'DELIVERED'
+  | 'CANCELLED';
 
 export interface FeatureFlagChangedEvent {
   name: string;

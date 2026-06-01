@@ -4,7 +4,7 @@ import { Loader2 } from '@/lib/lucide-custom';
 import { cn } from '@/lib/cn';
 
 /**
- * Boutons Italian Touch — style prod inspiré Linear / Vercel / Stripe :
+ * Boutons Italian Touch ,  style prod inspiré Linear / Vercel / Stripe :
  *  - Primary verde : ombre colorée discrète au repos, halo verde au hover
  *  - Destructive rosso : même logique en rouge
  *  - Tonal verde : action secondaire affirmée (verde-light)
@@ -94,7 +94,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   // Si l'user passe `w-full` ou `flex-1` dans className, on l'applique aussi au
-  // motion.div parent — sinon le bouton enfant essaie d'être large mais le
+  // motion.div parent ,  sinon le bouton enfant essaie d'être large mais le
   // wrapper inline-flex le restreint → zone cliquable visuellement incomplète.
   const isFullWidth = typeof className === 'string' && /\bw-full\b/.test(className);
   const isFlexOne = typeof className === 'string' && /\bflex-1\b/.test(className);

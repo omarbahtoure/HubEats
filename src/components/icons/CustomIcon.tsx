@@ -32,9 +32,9 @@ export interface CustomIconProps {
   title?: string;
   'aria-label'?: string;
   'aria-hidden'?: boolean | 'true' | 'false';
-  /** Accepté pour compat Lucide — ignoré côté PNG. */
+  /** Accepté pour compat Lucide ,  ignoré côté PNG. */
   strokeWidth?: number | string;
-  /** Accepté pour compat Lucide — ignoré côté PNG. */
+  /** Accepté pour compat Lucide ,  ignoré côté PNG. */
   color?: string;
   onClick?: React.MouseEventHandler<HTMLElement>;
 }
@@ -43,12 +43,12 @@ const TW_SIZE_RE = /(?:^|\s)(?:h-|w-)\d/;
 
 export function CustomIcon({
   name,
-  size = 24,
+  size = 22,
   // Mode par défaut : "image" → on garde les couleurs natives du PNG
   // (boîtes beige, sushi, etc.). Passe `mode="mask"` si tu veux la teinte
   // currentColor (utile pour les icônes monochromes dans un bouton coloré).
   mode = 'image',
-  zoom = 1.35,
+  zoom = 1.10,
   className,
   style,
   title,

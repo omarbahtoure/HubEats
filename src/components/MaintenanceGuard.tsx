@@ -8,7 +8,7 @@ import { MaintenanceModePage } from '@/pages/MaintenanceModePage';
  *
  * Règles :
  *  - SUPER_ADMIN : bypass (sinon il ne peut plus accéder à /flags pour désactiver
- *    le flag — catch-22)
+ *    le flag ,  catch-22)
  *  - Tous les autres rôles authentifiés : voient l'écran maintenance avec un
  *    bouton "Se déconnecter" pour permettre à un SUPER_ADMIN de se reconnecter
  *    depuis le même device

@@ -152,12 +152,12 @@ export function ProfilePage() {
                     <ProfileField
                         icon={UserIcon}
                         label={t('profile.field.firstName')}
-                        value={profile.firstName || '—'}
+                        value={profile.firstName || ', '}
                     />
                     <ProfileField
                         icon={UserIcon}
                         label={t('profile.field.lastName')}
-                        value={profile.lastName || '—'}
+                        value={profile.lastName || ', '}
                     />
                     <ProfileField
                         icon={Mail}
@@ -168,7 +168,7 @@ export function ProfilePage() {
                     <ProfileField
                         icon={Phone}
                         label={t('profile.field.phone')}
-                        value={profile.phone ?? '—'}
+                        value={profile.phone ?? ', '}
                     />
                     <div className="flex flex-col justify-center gap-2 rounded-xl border border-grigio-100 bg-grigio-50/40 p-4 transition-colors hover:bg-grigio-50">
                       <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-grigio-400">

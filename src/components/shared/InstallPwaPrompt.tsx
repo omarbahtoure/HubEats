@@ -85,7 +85,7 @@ export function InstallPwaPrompt() {
             Installer HubEats
           </p>
           <p className="text-xs text-grigio-500 dark:text-[hsl(var(--muted-foreground))]">
-            Accède au back-office en un clic depuis ta tablette — plein écran, lancement rapide,
+            Accède au back-office en un clic depuis ta tablette ,  plein écran, lancement rapide,
             fonctionne même hors-ligne sur les pages déjà visitées.
           </p>
           <div className="mt-3 flex gap-2">

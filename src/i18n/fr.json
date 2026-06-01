@@ -23,7 +23,30 @@
     "password": "Mot de passe",
     "submit": "Se connecter",
     "logout": "Déconnexion",
-    "backofficeHint": "Réservé aux équipes restaurant (staff, manager, administration technique). Les clients et livreurs utilisent l'application mobile."
+    "backofficeHint": "Réservé aux équipes restaurant (staff, manager, administration technique). Les clients et livreurs utilisent l'application mobile.",
+    "or": "ou",
+    "continueWithGoogle": "Continuer avec Google",
+    "googleNotConfigured": "La connexion Google n'est pas configurée sur cette instance (VITE_GOOGLE_CLIENT_ID manquant).",
+    "forgotLink": "Mot de passe oublié ?",
+    "forgotTitle": "Mot de passe oublié",
+    "forgotSubtitle": "Saisissez votre adresse e-mail. Si un compte existe, vous recevrez un lien de réinitialisation.",
+    "forgotSubmit": "Envoyer le lien",
+    "forgotSentTitle": "E-mail envoyé",
+    "forgotSentBody": "Si l'adresse est associée à un compte, vous allez recevoir un e-mail avec un lien de réinitialisation. Pensez à vérifier votre dossier spam.",
+    "forgotTtl": "Le lien expire au bout de 15 minutes et ne peut être utilisé qu'une seule fois.",
+    "backToLogin": "Retour à la connexion",
+    "resetTitle": "Nouveau mot de passe",
+    "resetSubtitle": "Choisissez un mot de passe fort. Toutes vos sessions actives seront déconnectées après la mise à jour.",
+    "newPassword": "Nouveau mot de passe",
+    "newPasswordPlaceholder": "Au moins 8 caractères",
+    "confirmPassword": "Confirmer le mot de passe",
+    "confirmPasswordPlaceholder": "Retapez le mot de passe",
+    "resetSubmit": "Mettre à jour le mot de passe",
+    "resetTokenMissing": "Lien invalide : le jeton est absent ou tronqué. Redemandez un e-mail de réinitialisation.",
+    "resetFailedDefault": "Lien expiré ou déjà utilisé. Redemandez un e-mail de réinitialisation.",
+    "resetSuccessTitle": "Mot de passe mis à jour",
+    "resetSuccessBody": "Vous pouvez maintenant vous reconnecter avec votre nouveau mot de passe. Redirection automatique...",
+    "goToLoginNow": "Se connecter maintenant"
   },
   "roles": {
     "CLIENT": "Client",
@@ -107,7 +130,7 @@
     "total": "livreur(s)",
     "loading": "Chargement des livreurs…",
     "loadMore": "Charger plus",
-    "phoneNone": "—"
+    "phoneNone": ", "
   },
   "orders": {
     "title": "Commandes",
@@ -326,6 +349,14 @@
       "api-gateway": "API Gateway"
     }
   },
+  "serviceMaintenance": {
+    "title": "Service en maintenance",
+    "body": "Cette section est temporairement indisponible le temps d'une opération technique. Les autres pages du back-office restent accessibles.",
+    "autoRestore": "La page se rétablira automatiquement dès la fin de la maintenance, sans rechargement.",
+    "retry": "Réessayer maintenant",
+    "bypassTitle": "Service en maintenance ,  accès technique",
+    "bypassBody": "Le service {service} est en mode maintenance. Vous y accédez en tant que SUPER_ADMIN ; les autres utilisateurs voient un écran d'indisponibilité."
+  },
   "profile": {
     "title": "Mon profil",
     "subtitle": "Gère ton identité, tes préférences de notification et les appareils connectés à ton compte.",
@@ -535,8 +566,8 @@
     "detailTitle": "Détail de l'entrée d'audit",
     "before": "Avant",
     "after": "Après",
-    "noOldValue": "—",
-    "noNewValue": "—",
+    "noOldValue": ", ",
+    "noNewValue": ", ",
     "page": "Page",
     "of": "sur",
     "total": "entrées",

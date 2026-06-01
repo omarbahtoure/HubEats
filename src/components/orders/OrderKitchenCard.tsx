@@ -1,6 +1,6 @@
 import { useEffect, useState, type DragEvent } from 'react';
 import { motion } from 'framer-motion';
-import { Clock, ArrowRight, Bike, ShoppingBag, AlertTriangle, Ban, Sparkles, GripVertical } from '@/lib/lucide-custom';
+import { Clock, ArrowRight, Bike, ShoppingBag, AlertTriangle, Ban, Sparkles, GripVertical, Wallet } from '@/lib/lucide-custom';
 import { Button } from '@/components/ui/Button';
 import { PriceTag } from '@/components/shared/PriceTag';
 import { cn } from '@/lib/cn';
@@ -11,8 +11,13 @@ import type { OrderResponse, OrderStatus } from '@/api/types';
 
 interface OrderKitchenCardProps {
   order: OrderResponse;
-  /** Status cible si l'utilisateur valide la transition (PAID→PREPARING ou PREPARING→READY). */
-  nextStatus: Extract<OrderStatus, 'PREPARING' | 'READY'> | null;
+  /**
+   * Status cible si l'utilisateur valide la transition.
+   * Cas standards : PAID→PREPARING, PREPARING→READY.
+   * V7 : pour les TAKEAWAY READY, on autorise aussi DELIVERED
+   * (bouton "Récupérée" pour clôturer manuellement et libérer la queue).
+   */
+  nextStatus: Extract<OrderStatus, 'PREPARING' | 'READY' | 'DELIVERED'> | null;
   /** Délai (minutes) au-delà duquel on affiche un warning visuel. */
   slaMinutes?: number;
   /** True quand la carte est draggable (rôle qui peut transitionner). */
@@ -71,7 +76,9 @@ export function OrderKitchenCard({
       ? t('orders.kitchenStart')
       : nextStatus === 'READY'
         ? t('orders.kitchenMarkReady')
-        : null;
+        : nextStatus === 'DELIVERED'
+          ? 'Récupérée par le client'
+          : null;
 
   const handleDragStart = (e: DragEvent<HTMLElement>) => {
     if (!draggable) return;
@@ -150,6 +157,19 @@ export function OrderKitchenCard({
           {order.orderType === 'DELIVERY' ? 'Livraison' : 'À emporter'}
         </span>
       </header>
+
+      {/* V7 : badge "Cash à encaisser" — la commande arrive en PAID
+          (autorisée cuisine) mais l'argent n'est PAS encore perçu, le
+          coursier/staff doit l'encaisser à la livraison/au retrait. */}
+      {order.paymentMethod === 'CASH' && (
+        <div
+          className="flex items-center gap-1.5 rounded-md bg-warning-light px-2 py-1 text-[11px] font-semibold text-warning-dark"
+          role="note"
+        >
+          <Wallet className="h-3.5 w-3.5" aria-hidden />
+          Cash à encaisser à la livraison
+        </div>
+      )}
 
       <div className="rounded-lg bg-grigio-50 p-2.5">
         <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-grigio-400">

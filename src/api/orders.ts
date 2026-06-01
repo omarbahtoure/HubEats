@@ -14,6 +14,28 @@ export function getOrder(id: string): Promise<OrderResponse> {
   return apiGet<OrderResponse>(`/api/v1/orders/${id}`);
 }
 
+/**
+ * Liste les commandes récentes côté back-office (pagination basique).
+ * Tolère les 3 formats de réponse usuels du BFF : array nu, `{content}`,
+ * ou `{data}`.
+ */
+export async function listRecentOrders(params?: {
+  page?: number;
+  size?: number;
+}): Promise<OrderResponse[]> {
+  const search = new URLSearchParams();
+  search.set('page', String(params?.page ?? 0));
+  search.set('size', String(params?.size ?? 100));
+  const raw = await apiGet<unknown>(`/api/v1/orders?${search.toString()}`);
+  if (Array.isArray(raw)) return raw as OrderResponse[];
+  if (raw && typeof raw === 'object') {
+    const obj = raw as Record<string, unknown>;
+    if (Array.isArray(obj.content)) return obj.content as OrderResponse[];
+    if (Array.isArray(obj.data)) return obj.data as OrderResponse[];
+  }
+  return [];
+}
+
 export function changeOrderStatus(id: string, status: OrderStatus): Promise<OrderResponse> {
   return apiPost<OrderResponse>(`/api/v1/orders/${id}/status`, { status } satisfies ChangeStatusRequest);
 }
@@ -149,10 +171,14 @@ export function filterOrders(orders: OrderResponse[], filters: OrderFilters): Or
         // Extrait les chiffres de la query pour matcher le N° séquentiel
         // (ex: "N°42", "n42", "#0042", "42" → on cherche "42")
         const numericPart = q.replace(/[^0-9]/g, '');
-        const orderNum = String(getOrderNumber(o));
-        const orderNumPadded = orderNum.padStart(4, '0');
+        // Numéro serveur uniquement (V6) — null si le back ne l'a pas
+        // fourni : dans ce cas pas de match numérique (on n'invente rien).
+        const n = getOrderNumber(o);
+        const orderNum = n == null ? '' : String(n);
+        const orderNumPadded = n == null ? '' : orderNum.padStart(4, '0');
 
         const matchesNumber =
+          n != null &&
           numericPart.length > 0 &&
           (orderNum === numericPart ||
             orderNumPadded === numericPart ||

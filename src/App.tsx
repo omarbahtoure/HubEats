@@ -8,6 +8,8 @@ import { RoleRoute } from '@/components/RoleRoute';
 import { HomeRedirect } from '@/components/HomeRedirect';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { LoginPage } from '@/pages/LoginPage';
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { OrdersPage } from '@/pages/OrdersPage';
 import { MenuPage } from '@/pages/MenuPage';
@@ -61,6 +63,8 @@ export default function App() {
       <BrowserRouter key={locale}>
         <Routes>
           <Route path="/login" element={<LoginRedirect />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/access-denied" element={<AccessDeniedPage />} />
             <Route element={<MaintenanceGuard />}>

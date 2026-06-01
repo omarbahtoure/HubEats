@@ -90,6 +90,7 @@ export const ArrowUpFromLine  = makePngIcon('ArrowUpFromLine');
 export const Award            = makePngIcon('Award');
 export const BarChart3        = makePngIcon('BarChart3');
 export const Bell             = makePngIcon('Bell');
+export const Scooter          = makePngIcon('scooter'); // 👈 AJOUT : Alias pour le composant KitchenView
 export const Building2        = makePngIcon('Building2');
 export const CheckCircle2     = makePngIcon('CheckCircle2');
 export const ChevronLeft      = makePngIcon('ChevronLeft');
@@ -172,6 +173,8 @@ export const Homme            = makePngIcon('homme');
 export const More             = makePngIcon('more');
 export const Panier           = makePngIcon('panier');   // à déposer dans /icone_personaliser/
 export const Prete            = makePngIcon('prete');
+export const Courier            = makePngIcon('scooter');
+
 
 // ===========================================================
 // 2) Toutes les autres icônes : ré-export depuis lucide-react
@@ -192,8 +195,10 @@ export {
   ShoppingCart,
   Truck,
   Bike,
-
+  CheckCircle,   // 👈 AJOUT : Pour l'icône de validation READY
   // Actions / statuts
+  Radar,         // 👈 AJOUT : Pour l'icône PREPARING
+
   Activity,
   AlertTriangle,
   ArrowLeftRight,

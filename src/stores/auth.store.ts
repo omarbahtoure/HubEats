@@ -1,7 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { clearTokens, setTokens } from '@/api/client';
-import { fetchCurrentUser, login as apiLogin, logout as apiLogout } from '@/api/auth';
+import {
+  fetchCurrentUser,
+  login as apiLogin,
+  logout as apiLogout,
+  loginWithGoogle as apiLoginWithGoogle,
+} from '@/api/auth';
 import type { AuthUser } from '@/api/types';
 import { assertBackOfficeAccess } from '@/lib/auth-guard';
 
@@ -17,6 +22,7 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (userEmail: string, password: string) => Promise<void>;
+  loginGoogle: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
   hydrate: () => Promise<void>;
   setUser: (user: AuthUser | null) => void;
@@ -41,6 +47,19 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true });
         try {
           const { tokens, user } = await apiLogin(userEmail, password);
+          const allowedUser = applyUserOrReject(user);
+          setTokens(tokens.accessToken, tokens.refreshToken);
+          set({ user: allowedUser, isAuthenticated: true, isLoading: false });
+        } catch (e) {
+          set({ isLoading: false });
+          throw e;
+        }
+      },
+
+      loginGoogle: async (idToken) => {
+        set({ isLoading: true });
+        try {
+          const { tokens, user } = await apiLoginWithGoogle(idToken);
           const allowedUser = applyUserOrReject(user);
           setTokens(tokens.accessToken, tokens.refreshToken);
           set({ user: allowedUser, isAuthenticated: true, isLoading: false });

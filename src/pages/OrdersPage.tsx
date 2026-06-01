@@ -19,6 +19,8 @@ import {
   Tag,
   Hash,
   Activity,
+  Wallet,
+  CreditCard,
 } from '@/lib/lucide-custom';
 
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -51,7 +53,7 @@ import { errorMessage, t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useOrdersFeedStore } from '@/stores/orders-feed.store';
-import { formatOrderNumber, parseOrderInput } from '@/lib/order-numbering';
+import { formatOrderNumber, parseOrderInput, findUuidByOrderNumber } from '@/lib/order-numbering';
 
 type OrdersView = 'table' | 'kitchen';
 
@@ -136,6 +138,19 @@ export function OrdersPage() {
   const canExport = hasPermission(role, 'exportCsv');
   const canTransition = hasPermission(role, 'orderTransitions');
 
+  /**
+   * Statuts livraison à exclure du kanban cuisine.
+   * Dès que le livreur a récupéré la commande, elle quitte la file (le
+   * statut commande reste READY tant que la livraison n'est pas DELIVERED).
+   */
+  const deliveryStatuses = useOrdersFeedStore((s) => s.deliveryStatuses);
+  const kitchenOrders = useMemo(() => {
+    return filtered.filter((o) => {
+      const ds = deliveryStatuses[o.id];
+      return ds !== 'PICKED_UP' && ds !== 'IN_TRANSIT' && ds !== 'DELIVERED';
+    });
+  }, [filtered, deliveryStatuses]);
+
   const hasActiveFilters =
       (filters.status && filters.status !== 'ALL') ||
       (filters.orderType && filters.orderType !== 'ALL') ||
@@ -193,15 +208,22 @@ export function OrdersPage() {
       return;
     }
 
-    // Numéro séquentiel jamais vu localement → on ne peut pas résoudre
-    if (parsed.kind === 'number' && !parsed.uuid) {
-      toast.error(
-        `N°${parsed.n} introuvable localement. Charge d'abord cette commande via son UUID complet pour l'enregistrer.`,
-      );
-      return;
+    // Numéro séquentiel : on le résout EN MÉMOIRE sur la liste chargée
+    // (plus de cache localStorage). Absent de la liste courante → on
+    // invite à saisir l'UUID complet (pas d'endpoint back numéro→UUID).
+    let uuid: string;
+    if (parsed.kind === 'number') {
+      const resolved = findUuidByOrderNumber(parsed.n, orders);
+      if (!resolved) {
+        toast.error(
+          `N°${parsed.n} introuvable dans la liste courante. Charge-la via son UUID complet.`,
+        );
+        return;
+      }
+      uuid = resolved;
+    } else {
+      uuid = parsed.uuid;
     }
-
-    const uuid = parsed.kind === 'uuid' ? parsed.uuid : parsed.uuid!;
 
     setLoadingId(true);
     try {
@@ -234,7 +256,7 @@ export function OrdersPage() {
     }
   };
 
-  const allowedNext = selected ? getAllowedNextStatuses(selected.status) : [];
+  const allowedNext = selected ? getAllowedNextStatuses(selected.status, selected.orderType) : [];
 
   // Options pour nos Select personnalisés
   const statusOptions = useMemo(() => ALL_STATUSES.map(s => ({
@@ -507,7 +529,7 @@ export function OrdersPage() {
         {/* VUE KITCHEN OU TABLEAU */}
         {view === 'kitchen' ? (
             <KitchenView
-                orders={filtered}
+                orders={kitchenOrders}
                 canTransition={canTransition}
                 onAdvance={(order, target) => statusMutation.mutate({ id: order.id, status: target })}
                 onCancel={canTransition ? (order) => setCancelTarget(order) : undefined}
@@ -561,9 +583,31 @@ export function OrdersPage() {
                             <OrderStatusBadge status={order.status} />
                           </td>
                           <td className="px-4 py-3">
-                        <span className="inline-flex rounded-md bg-grigio-100 px-2 py-0.5 text-[11px] font-medium text-grigio-700">
-                          {order.orderType}
-                        </span>
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="inline-flex rounded-md bg-grigio-100 px-2 py-0.5 text-[11px] font-medium text-grigio-700">
+                                {order.orderType}
+                              </span>
+                              {/* V7 : pastille CASH/CARTE — pour distinguer en un coup d'œil
+                                  les commandes dont l'argent reste à percevoir. */}
+                              {order.paymentMethod === 'CASH' && (
+                                <span
+                                  className="inline-flex items-center gap-1 rounded-md bg-warning-light px-2 py-0.5 text-[11px] font-semibold text-warning-dark"
+                                  title="Cash à encaisser à la livraison / au retrait"
+                                >
+                                  <Wallet className="h-3 w-3" aria-hidden />
+                                  Cash
+                                </span>
+                              )}
+                              {order.paymentMethod === 'ONLINE' && (
+                                <span
+                                  className="inline-flex items-center gap-1 rounded-md bg-info-light px-2 py-0.5 text-[11px] font-semibold text-info-dark"
+                                  title="Payée en ligne (carte)"
+                                >
+                                  <CreditCard className="h-3 w-3" aria-hidden />
+                                  Carte
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="px-4 py-3 font-semibold text-nero">
                             <PriceTag cents={order.totalCents} currency={order.currency} />
@@ -621,6 +665,34 @@ export function OrdersPage() {
                           </p>
                           <p className="mt-0.5 text-sm text-nero">{selected.deliveryAddress}</p>
                         </div>
+                    )}
+
+                    {/* V7 : mode de paiement + bandeau d'alerte si CASH
+                        (l'argent n'est PAS encaissé tant que pas livré). */}
+                    {selected.paymentMethod && (
+                      <div className="mt-3 border-t border-grigio-200/60 pt-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-grigio-500">
+                          Paiement
+                        </p>
+                        <div className="mt-1 flex items-center gap-1.5 text-sm font-medium text-nero">
+                          {selected.paymentMethod === 'CASH' ? (
+                            <>
+                              <Wallet className="h-4 w-4 text-warning-dark" aria-hidden />
+                              Cash à la livraison
+                            </>
+                          ) : (
+                            <>
+                              <CreditCard className="h-4 w-4 text-info-dark" aria-hidden />
+                              Carte (en ligne)
+                            </>
+                          )}
+                        </div>
+                        {selected.paymentMethod === 'CASH' && (
+                          <p className="mt-1.5 rounded-md bg-warning-light px-2 py-1 text-[11px] font-semibold text-warning-dark">
+                            ⚠ Argent à encaisser auprès du client.
+                          </p>
+                        )}
+                      </div>
                     )}
                   </div>
 

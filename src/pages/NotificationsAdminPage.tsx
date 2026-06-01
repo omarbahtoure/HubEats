@@ -59,7 +59,7 @@ export function NotificationsAdminPage() {
 }
 
 // =====================================================================
-// SECTION 1 — TEST PUSH
+// SECTION 1 ,  TEST PUSH
 // =====================================================================
 
 function TestPushSection() {
@@ -159,7 +159,7 @@ function TestPushSection() {
 }
 
 // =====================================================================
-// SECTION 2 — BROADCAST
+// SECTION 2 ,  BROADCAST
 // =====================================================================
 
 function BroadcastSection({ canManageTopics }: { canManageTopics: boolean }) {
@@ -261,7 +261,7 @@ function BroadcastSection({ canManageTopics }: { canManageTopics: boolean }) {
 }
 
 // =====================================================================
-// SECTION 3 — TOPICS (subscribe / unsubscribe)
+// SECTION 3 ,  TOPICS (subscribe / unsubscribe)
 // =====================================================================
 
 function TopicsSection({ canManageTopics }: { canManageTopics: boolean }) {

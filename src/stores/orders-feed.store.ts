@@ -1,12 +1,31 @@
 import { create } from 'zustand';
 import { getOrder } from '@/api/orders';
 import type {
+  OrderCreatedEvent,
   OrderResponse,
   OrderStatus,
   OrderStatusChangedEvent,
   PaymentValidatedEvent,
   DeliveryStatusChangedEvent,
+  DeliveryStatus,
 } from '@/api/types';
+
+/** Whitelist de validation pour les statuts livraison venant du WS. */
+const DELIVERY_STATUSES: ReadonlySet<DeliveryStatus> = new Set([
+  'DISPATCHED',
+  'PICKED_UP',
+  'IN_TRANSIT',
+  'DELIVERED',
+  'CANCELLED',
+]);
+
+function extractDeliveryStatus(ev: DeliveryStatusChangedEvent): DeliveryStatus | null {
+  const raw = ev.newStatus ?? ev.deliveryStatus ?? ev.status;
+  if (typeof raw === 'string' && (DELIVERY_STATUSES as ReadonlySet<string>).has(raw)) {
+    return raw as DeliveryStatus;
+  }
+  return null;
+}
 
 const HIGHLIGHT_MS = 6000;
 
@@ -15,15 +34,30 @@ const FRESH_STATUSES: ReadonlySet<OrderStatus> = new Set(['CREATED', 'PAID', 'PE
 
 interface OrdersFeedState {
   orders: Record<string, OrderResponse>;
-  /** IDs des commandes nouvellement entrées — utilisé pour l'effet glow + bip. */
+  /**
+   * Dernier statut livraison connu pour chaque commande.
+   * Le back ne modifie pas `OrderResponse.status` au pickup (PICKED_UP /
+   * IN_TRANSIT) : ces transitions n'existent que sur le delivery-service.
+   * On les mémorise ici pour pouvoir filtrer la file kanban dès que le
+   * livreur récupère la commande.
+   */
+  deliveryStatuses: Record<string, DeliveryStatus>;
+  /** IDs des commandes nouvellement entrées ,  utilisé pour l'effet glow + bip. */
   highlightedIds: string[];
   /** Compteur monotone : incrémenté chaque fois qu'une commande "fraîche" arrive. Utilisé pour déclencher le son. */
   freshOrderTick: number;
 
   upsert: (order: OrderResponse) => void;
+  /**
+   * Hydrate le store avec une liste d'orders (typiquement au bootstrap de
+   * la page Orders). N'incrémente PAS le `freshOrderTick` pour éviter
+   * de jouer le son pour les orders qui existaient déjà.
+   */
+  bulkUpsert: (orders: OrderResponse[]) => void;
   remove: (id: string) => void;
   fetchAndUpsert: (id: string) => Promise<void>;
   patchStatus: (id: string, status: OrderStatus) => void;
+  patchDeliveryStatus: (orderId: string, deliveryStatus: DeliveryStatus) => void;
   handleWsMessage: (type: string, data: unknown) => void;
   list: () => OrderResponse[];
 
@@ -36,6 +70,7 @@ interface OrdersFeedState {
 
 export const useOrdersFeedStore = create<OrdersFeedState>((set, get) => ({
   orders: {},
+  deliveryStatuses: {},
   highlightedIds: [],
   freshOrderTick: 0,
 
@@ -54,10 +89,28 @@ export const useOrdersFeedStore = create<OrdersFeedState>((set, get) => ({
       return next;
     }),
 
+  bulkUpsert: (orders) =>
+    set((s) => {
+      const merged = { ...s.orders };
+      for (const o of orders) {
+        merged[o.id] = o;
+      }
+      return { orders: merged };
+    }),
+
   remove: (id) =>
     set((s) => {
       const { [id]: _, ...rest } = s.orders;
-      return { orders: rest };
+      const { [id]: __, ...restDeliveries } = s.deliveryStatuses;
+      return { orders: rest, deliveryStatuses: restDeliveries };
+    }),
+
+  patchDeliveryStatus: (orderId, deliveryStatus) =>
+    set((s) => {
+      if (s.deliveryStatuses[orderId] === deliveryStatus) return s;
+      return {
+        deliveryStatuses: { ...s.deliveryStatuses, [orderId]: deliveryStatus },
+      };
     }),
 
   fetchAndUpsert: async (id) => {
@@ -78,6 +131,15 @@ export const useOrdersFeedStore = create<OrdersFeedState>((set, get) => ({
     }),
 
   handleWsMessage: (type, data) => {
+    if (type === 'order.created' || type === 'order.new') {
+      // Nouvelle commande créée par un client mobile → fetch détails + push
+      const ev = data as Partial<OrderCreatedEvent> & { orderId?: string; id?: string };
+      const orderId = ev.orderId ?? ev.id;
+      if (orderId) {
+        void get().fetchAndUpsert(orderId);
+      }
+      return;
+    }
     if (type === 'order.status-changed') {
       const ev = data as OrderStatusChangedEvent;
       const existing = get().orders[ev.orderId];
@@ -94,13 +156,20 @@ export const useOrdersFeedStore = create<OrdersFeedState>((set, get) => ({
       return;
     }
     if (type === 'delivery.status-changed') {
-      // Quand un livreur prend en charge / livre la commande, le back met à
-      // jour le statut de la commande (READY → DELIVERED). On resync pour
-      // que la carte disparaisse de la colonne "Prêtes" du kanban.
+      // Le back n'avance le statut commande qu'au DELIVERED final. Les étapes
+      // intermédiaires (PICKED_UP, IN_TRANSIT) ne touchent QUE le statut
+      // livraison ,  on les mémorise ici pour que la file kanban puisse les
+      // exclure dès le pickup.
       const ev = data as DeliveryStatusChangedEvent;
-      if (ev?.orderId) {
-        void get().fetchAndUpsert(ev.orderId);
+      if (!ev?.orderId) return;
+      const deliveryStatus = extractDeliveryStatus(ev);
+      if (deliveryStatus) {
+        get().patchDeliveryStatus(ev.orderId, deliveryStatus);
       }
+      // En parallèle, on refetch : si le statut commande a changé (READY →
+      // DELIVERED côté DELIVERED, ou autre transition côté back), on récupère
+      // la valeur canonique.
+      void get().fetchAndUpsert(ev.orderId);
     }
   },
 
@@ -134,7 +203,7 @@ export const useOrdersFeedStore = create<OrdersFeedState>((set, get) => ({
       orderType: Math.random() > 0.5 ? 'DELIVERY' : 'TAKEAWAY',
       totalCents: 12500 + Math.round(Math.random() * 20000),
       currency: 'MAD',
-      deliveryAddress: 'Démo — 12 Rue Mohammed V, Casablanca',
+      deliveryAddress: 'Démo ,  12 Rue Mohammed V, Casablanca',
       deliveryAddressLat: null,
       deliveryAddressLng: null,
       lines: [

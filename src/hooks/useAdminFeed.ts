@@ -54,6 +54,8 @@ export function useAdminFeed(enabled: boolean): { status: WsStatus } {
           handleWsMessage(msg.type, msg.data);
 
           if (
+            msg.type === 'order.created' ||
+            msg.type === 'order.new' ||
             msg.type === 'order.status-changed' ||
             msg.type === 'payment.validated' ||
             msg.type === 'delivery.status-changed'

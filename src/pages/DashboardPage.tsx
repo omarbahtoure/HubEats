@@ -110,19 +110,19 @@ export function DashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 animate-in slide-in-from-bottom-4 duration-500 delay-100 fill-mode-both">
           <MetricCard
               title={t('dashboard.todayRevenue')}
-              value={d?.sales.available ? formatPrice(d.sales.todayRevenueCents, currency) : '—'}
+              value={d?.sales.available ? formatPrice(d.sales.todayRevenueCents, currency) : ', '}
               icon={Wallet}            /* /icone_personaliser/Wallet.png */
               loading={loading}
           />
           <MetricCard
               title={t('dashboard.monthRevenue')}
-              value={d?.sales.available ? formatPrice(d.sales.monthRevenueCents, currency) : '—'}
+              value={d?.sales.available ? formatPrice(d.sales.monthRevenueCents, currency) : ', '}
               icon={Panier}            /* /icone_personaliser/panier.png (à déposer) */
               loading={loading}
           />
           <MetricCard
               title={t('dashboard.avgBasket')}
-              value={d?.sales.available ? formatPrice(d.sales.avgBasketCents, currency) : '—'}
+              value={d?.sales.available ? formatPrice(d.sales.avgBasketCents, currency) : ', '}
               subtitle={
                 d?.sales.available
                     ? `${d.sales.totalOrderCount} commandes au total`
@@ -136,7 +136,7 @@ export function DashboardPage() {
               value={
                 d?.kpi
                     ? `${d.kpi.grossMarginMonthPercent.toFixed(1)} %`
-                    : '—'
+                    : ', '
               }
               subtitle={
                 d?.kpi ? formatPrice(d.kpi.grossMarginMonthCents, currency) : undefined
