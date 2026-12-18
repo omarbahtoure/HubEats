@@ -8,6 +8,17 @@ le Readme côté backend Spring Boot microservices.
 > SUPER_ADMIN (tech/ops). Les rôles `CLIENT` et `COURIER` sont **refusés**
 > à la connexion web (ils ont leurs apps mobiles dédiées).
 
+## Écosystème HubEats
+
+HubEats est une marketplace de livraison de repas (Projet de Fin d'Année, ENIAD Berkane) : clients, restaurants et livreurs sur une plateforme de **9 microservices** Spring Boot (Spring Cloud Gateway, Eureka, RabbitMQ), avec suivi temps réel par WebSocket, résilience (Resilience4j), observabilité (Prometheus, Grafana) et conteneurisation Docker.
+
+| Brique | Rôle |
+|---|---|
+| **Back-office admin** (ce dépôt) | React + TypeScript : cuisine, gestion du restaurant, supervision |
+| [`restaurant-identity-service`](https://github.com/omarbahtoure/restaurant-identity-service) | Authentification, comptes, JWT RS256, rôles (RBAC) |
+| API microservices | Commandes, paiements, livraisons, notifications (dépôt privé) |
+| Application mobile | Flutter, clients et livreurs (dépôt privé) |
+
 ---
 
 ## Sommaire
